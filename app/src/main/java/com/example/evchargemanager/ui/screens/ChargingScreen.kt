@@ -1,0 +1,341 @@
+package com.example.evchargemanager.ui.screens
+
+import androidx.compose.ui.Modifier
+import com.example.evchargemanager.R
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.material3.*
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.foundation.background
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.*
+import com.example.evchargemanager.ui.dialogs.ScheduledChargingDialog
+import com.example.evchargemanager.ui.dialogs.ChargeLimitDialog
+
+@Composable
+@Preview
+fun ChargingScreen() {
+
+    var showScheduledDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showChargeLimitDialog by remember {
+        mutableStateOf(false)
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFE9EDF2))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    start = 24.dp,
+                    end = 24.dp,
+                    top = 24.dp,
+                    bottom = 8.dp
+                )
+        ) {
+            // UPPER SECTION: Background image and charging information
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    //.weight(5f)
+                    //.weight(1f)
+                    .weight(0.60f)
+            ) {
+
+                // Car image only in this section
+                Image(
+                    painter = painterResource(
+                        id = R.drawable.car_background
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .align(Alignment.BottomCenter),
+                    contentScale = ContentScale.Crop
+                )
+
+                // Charging title and button
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .offset(y = (-10).dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Charging",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Button(
+                        onClick = { },
+                        shape = RoundedCornerShape(12.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.LightGray,
+                            contentColor = Color.Black
+                        )
+                    ) {
+                        Text("Stop Charging")
+                    }
+                }
+
+                //Charging information
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(top = 30.dp)
+                ) {
+                    Text(
+                        text = "34 min remaining",
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        text = "to reach 80%",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.Gray
+                    )
+                }
+
+                Text(
+                    text = "62%",
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 10.dp),
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Start
+                )
+            }
+
+            //Spacer(modifier = Modifier.weight(1f))
+            //charging statistics
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    //.weight(1f),
+                    .weight(0.10f),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ){
+                    Text("125 kW", fontSize = 16.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("Charging Power", color = Color.Gray)
+                }
+                VerticalDivider(
+                    modifier = Modifier.height(40.dp),
+                    color = Color.LightGray
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ){
+                    Text("+28 kWh", fontSize = 16.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("Energy Added", color = Color.Gray)
+                }
+                VerticalDivider(
+                    modifier = Modifier.height(40.dp),
+                    color = Color.LightGray
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ){
+                    Text("34 min", fontSize = 16.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("Time Remaining", color = Color.Gray)
+                }
+                VerticalDivider(
+                    modifier = Modifier.height(40.dp),
+                    color = Color.LightGray
+                )
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ){
+                    Text("310 km", fontSize = 16.sp, color = Color.Black, fontWeight = FontWeight.Bold)
+                    Text("Estimated Range", color = Color.Gray)
+                }
+            }
+
+            //Spacer(modifier = Modifier.height(16.dp))
+
+            //bottom white sections
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    //.weight(2.5f),
+                    .weight(0.30f),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // First white card
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    // Charge Limit
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(55.dp)
+                            .clickable {
+                                showChargeLimitDialog = true
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("◷", fontSize = 26.sp)
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                        ) {
+                            Text(
+                                "Charge Limit",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Set the maximum charge level",
+                                fontSize = 12.sp,
+                                color = Color.Gray
+                            )
+                        }
+
+                        Text("80%", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                    }
+
+                    HorizontalDivider(color = Color.LightGray)
+
+                    // Scheduled Charging
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(55.dp)
+                            .clickable {
+                            showScheduledDialog = true
+                            },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("▦", fontSize = 26.sp)
+
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp)
+                        ) {
+                            Text(
+                                "Scheduled Charging",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                "Charge during off-peak hours",
+                                fontSize = 12.sp,
+                                color = Color.Gray
+                            )
+                        }
+
+                        Text("Off", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                    }
+
+                }
+
+                // Second white card
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 12.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(45.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("⌁", fontSize = 26.sp)
+
+                        Text(
+                            "Charging Session",
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(start = 8.dp),
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                    }
+
+                    HorizontalDivider(color = Color.LightGray)
+
+                    Column(
+                        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+                    ) {
+                        SessionDetail("Session Started", "9:50 AM")
+                        SessionDetail("Duration", "34 min")
+                        SessionDetail("Energy Added", "28 kWh")
+                        SessionDetail("Average Power", "122 kW")
+                    }
+                }
+            }
+        }
+    }
+
+    if (showScheduledDialog) {
+        ScheduledChargingDialog(
+            onDismissRequest = {
+                showScheduledDialog = false
+            }
+        )
+    }
+
+    if (showChargeLimitDialog) {
+        ChargeLimitDialog(
+            onDismissRequest = {
+                showChargeLimitDialog = false
+            }
+        )
+    }
+}
+
+@Composable
+fun SessionDetail(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 1.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = Color.Gray, fontSize = 12.sp)
+        Text(value, color = Color.Gray, fontSize = 12.sp)
+    }
+}
