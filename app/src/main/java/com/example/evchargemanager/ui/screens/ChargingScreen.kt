@@ -20,6 +20,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.runtime.*
 import com.example.evchargemanager.ui.dialogs.ScheduledChargingDialog
 import com.example.evchargemanager.ui.dialogs.ChargeLimitDialog
+import com.example.evchargemanager.ui.dialogs.StopChargingDialog
+import com.example.evchargemanager.ui.dialogs.ChargingCompletedDialog
 
 @Composable
 @Preview
@@ -30,6 +32,14 @@ fun ChargingScreen() {
     }
 
     var showChargeLimitDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showStopChargingDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showChargingCompletedDialog by remember {
         mutableStateOf(false)
     }
 
@@ -84,7 +94,7 @@ fun ChargingScreen() {
                     )
 
                     Button(
-                        onClick = { },
+                        onClick = { showStopChargingDialog = true },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.LightGray,
@@ -118,7 +128,10 @@ fun ChargingScreen() {
                     text = "62%",
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 10.dp),
+                        .padding(top = 10.dp)
+                        .clickable {
+                            showChargingCompletedDialog = true
+                        },
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start
@@ -321,6 +334,22 @@ fun ChargingScreen() {
         ChargeLimitDialog(
             onDismissRequest = {
                 showChargeLimitDialog = false
+            }
+        )
+    }
+
+    if (showStopChargingDialog) {
+        StopChargingDialog(
+            onDismissRequest = {
+                showStopChargingDialog = false
+            }
+        )
+    }
+
+    if (showChargingCompletedDialog) {
+        ChargingCompletedDialog(
+            onDismissRequest = {
+                showChargingCompletedDialog = false
             }
         )
     }

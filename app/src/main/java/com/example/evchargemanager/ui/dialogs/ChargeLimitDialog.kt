@@ -11,24 +11,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 
 private val ChargeGreen = Color(0xFF00C66B)
 private val DialogText = Color(0xFF08090C)
 private val SecondaryText = Color(0xFF536078)
-private val LightGrey = Color(0xFFE8EAF0)
 private val BorderGrey = Color(0xFFD9DDE6)
 
 @Preview(showBackground = true, widthDp = 1100, heightDp = 850)
 @Composable
 fun ChargeLimitDialogPreview() {
-    ChargeLimitDialogContent()
+    ChargeLimitDialogContent(
+        onDismissRequest = {}
+    )
 }
 
 @Composable
@@ -41,12 +42,14 @@ fun ChargeLimitDialog(
             usePlatformDefaultWidth = false
         )
     ) {
-        ChargeLimitDialogContent()
+        ChargeLimitDialogContent(onDismissRequest = onDismissRequest)
     }
 }
 
 @Composable
-private fun ChargeLimitDialogContent() {
+private fun ChargeLimitDialogContent(
+    onDismissRequest: () -> Unit
+) {
     Surface(
         modifier = Modifier
             .fillMaxWidth(0.55f)
@@ -71,7 +74,9 @@ private fun ChargeLimitDialogContent() {
             ) {
                 Text(
                     text = "×",
-                    modifier = Modifier.align(Alignment.CenterStart),
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .clickable { onDismissRequest() },
                     fontSize = 26.sp,
                     color = DialogText
                 )
