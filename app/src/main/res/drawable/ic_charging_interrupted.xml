@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="90dp"
+    android:viewportWidth="100"
+    android:viewportHeight="90">
+
+    <!-- ring (open where the badge sits) -->
+    <path
+        android:strokeColor="#F5A524"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:pathData="M82.53,48.6A35.6,35.6 0 1 0 61.59,72.38" />
+
+    <!-- lightning bolt -->
+    <path
+        android:fillColor="#F8C26A"
+        android:strokeColor="#F8C26A"
+        android:strokeWidth="1.2"
+        android:strokeLineJoin="round"
+        android:pathData="M49.8,22.8L36.9,42.5L48.1,42.5L46.9,56.9L59.8,37.3L50.3,37.3Z" />
+
+    <!-- warning badge -->
+    <path
+        android:fillColor="#F08C00"
+        android:pathData="M76.5,64.4m-14.4,0a14.4,14.4 0 1,1 28.8,0a14.4,14.4 0 1,1 -28.8,0" />
+
+    <!-- exclamation mark -->
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M76.5,57.6V65.4M76.5,71.2h0.01" />
+</vector>

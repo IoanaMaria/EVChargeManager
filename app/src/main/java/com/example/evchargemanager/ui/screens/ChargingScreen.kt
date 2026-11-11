@@ -22,9 +22,14 @@ import com.example.evchargemanager.ui.dialogs.ScheduledChargingDialog
 import com.example.evchargemanager.ui.dialogs.ChargeLimitDialog
 import com.example.evchargemanager.ui.dialogs.StopChargingDialog
 import com.example.evchargemanager.ui.dialogs.ChargingCompletedDialog
+import com.example.evchargemanager.ui.dialogs.ChargingInterruptedDialog
 
+@Preview(widthDp = 1408, heightDp = 792)
 @Composable
-@Preview
+fun ChargingScreenPreview() {
+    ChargingScreen()
+}
+@Composable
 fun ChargingScreen() {
 
     var showScheduledDialog by remember {
@@ -40,6 +45,10 @@ fun ChargingScreen() {
     }
 
     var showChargingCompletedDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var showChargingInterruptedDialog by remember {
         mutableStateOf(false)
     }
 
@@ -69,14 +78,16 @@ fun ChargingScreen() {
 
                 // Car image only in this section
                 Image(
-                    painter = painterResource(
-                        id = R.drawable.car_background
-                    ),
+                    painter = painterResource(id = R.drawable.car_background),
                     contentDescription = null,
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth(0.8f)
+                        //.offset(x = 160.dp)
+                        //.width(300.dp)
+                        .height(200.dp)
+                        .offset(x = 100.dp)
                         .align(Alignment.BottomCenter),
-                    contentScale = ContentScale.Crop
+                    contentScale = ContentScale.FillBounds
                 )
 
                 // Charging title and button
@@ -89,6 +100,10 @@ fun ChargingScreen() {
                 ) {
                     Text(
                         text = "Charging",
+                        modifier = Modifier
+                            .clickable {
+                                showChargingInterruptedDialog = true
+                            },
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -109,7 +124,7 @@ fun ChargingScreen() {
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(top = 30.dp)
+                        .padding(top = 50.dp)
                 ) {
                     Text(
                         text = "34 min remaining",
@@ -129,6 +144,7 @@ fun ChargingScreen() {
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 10.dp)
+                        .offset(40.dp)
                         .clickable {
                             showChargingCompletedDialog = true
                         },
@@ -189,7 +205,18 @@ fun ChargingScreen() {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ){
                     Text("310 km", fontSize = 16.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Estimated Range", color = Color.Gray)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ){
+                        Text("Estimated Range", color = Color.Gray)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_info),
+                            contentDescription = null,
+                            tint = Color.Gray,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 
@@ -207,7 +234,7 @@ fun ChargingScreen() {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     // Charge Limit
@@ -220,7 +247,11 @@ fun ChargingScreen() {
                             },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("◷", fontSize = 26.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_clock),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
 
                         Column(
                             modifier = Modifier
@@ -240,7 +271,12 @@ fun ChargingScreen() {
                         }
 
                         Text("80%", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                        //Text("›", fontSize = 24.sp, color = Color.Gray)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
 
                     HorizontalDivider(color = Color.LightGray)
@@ -255,7 +291,12 @@ fun ChargingScreen() {
                             },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("▦", fontSize = 26.sp)
+                        //Text("▦", fontSize = 26.sp)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_calendar),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
 
                         Column(
                             modifier = Modifier
@@ -275,7 +316,12 @@ fun ChargingScreen() {
                         }
 
                         Text("Off", fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                        //Text("›", fontSize = 24.sp, color = Color.Gray)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
 
                 }
@@ -284,7 +330,7 @@ fun ChargingScreen() {
                 Column(
                     modifier = Modifier
                         .weight(1f)
-                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(16.dp))
+                        .background(Color.White.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
                         .padding(horizontal = 12.dp, vertical = 4.dp)
                 ) {
                     Row(
@@ -293,7 +339,14 @@ fun ChargingScreen() {
                             .height(45.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text("⌁", fontSize = 26.sp)
+                        //Text("⌁", fontSize = 26.sp)
+                        Icon(
+                            //painter = painterResource(id = R.drawable.ic_calendar),
+                            painter = painterResource(id = R.drawable.ic_trend),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
+
 
                         Text(
                             "Charging Session",
@@ -304,7 +357,12 @@ fun ChargingScreen() {
                             fontWeight = FontWeight.Bold
                         )
 
-                        Text("›", fontSize = 24.sp, color = Color.Gray)
+                        //Text("›", fontSize = 24.sp, color = Color.Gray)
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_chevron_right),
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp)
+                        )
                     }
 
                     HorizontalDivider(color = Color.LightGray)
@@ -350,6 +408,14 @@ fun ChargingScreen() {
         ChargingCompletedDialog(
             onDismissRequest = {
                 showChargingCompletedDialog = false
+            }
+        )
+    }
+
+    if (showChargingInterruptedDialog) {
+        ChargingInterruptedDialog(
+            onDismissRequest = {
+                showChargingInterruptedDialog = false
             }
         )
     }

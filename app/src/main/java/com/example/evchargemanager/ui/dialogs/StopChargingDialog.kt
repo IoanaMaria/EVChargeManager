@@ -1,11 +1,8 @@
 
 package com.example.evchargemanager.ui.dialogs
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -14,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -23,11 +19,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.material3.*
+import androidx.compose.ui.res.painterResource
+import com.example.evchargemanager.R
 
 private val DialogBackground = Color(0xFFF0F1F7)
 private val DialogText = Color(0xFF111111)
 private val SecondaryText = Color(0xFF626B7A)
-private val StopRed = Color(0xFFFF4050)
+//private val StopRed = Color(0xFFFF4050)
 
 @Composable
 fun StopChargingDialog(
@@ -94,6 +93,13 @@ private fun StopChargingDialogContent(
 
             Spacer(modifier = Modifier.height(20.dp))
 
+            Icon(
+                painter = painterResource(id = R.drawable.ic_stop_charging),
+                contentDescription = null,
+                tint = Color.Unspecified,   // required, otherwise Compose paints it a single colour
+                modifier = Modifier.size(width = 100.dp, height = 90.dp)
+            )
+            /*
             // Charging icon with pause indicator
             Box(
                 modifier = Modifier.size(76.dp),
@@ -133,7 +139,7 @@ private fun StopChargingDialogContent(
                     )
                 }
             }
-
+            */
             Spacer(modifier = Modifier.height(16.dp))
 
             // Confirmation question
