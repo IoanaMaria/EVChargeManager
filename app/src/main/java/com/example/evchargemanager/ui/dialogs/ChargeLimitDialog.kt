@@ -18,6 +18,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.res.painterResource
+import com.example.evchargemanager.R
+import androidx.compose.runtime.*
 
 private val ChargeGreen = Color(0xFF00C66B)
 private val DialogText = Color(0xFF08090C)
@@ -28,12 +31,16 @@ private val BorderGrey = Color(0xFFD9DDE6)
 @Composable
 fun ChargeLimitDialogPreview() {
     ChargeLimitDialogContent(
+        currentLimit = 80,
+        onConfirm = {},
         onDismissRequest = {}
     )
 }
 
 @Composable
 fun ChargeLimitDialog(
+    currentLimit: Int,
+    onConfirm: (Int) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     Dialog(
@@ -42,14 +49,25 @@ fun ChargeLimitDialog(
             usePlatformDefaultWidth = false
         )
     ) {
-        ChargeLimitDialogContent(onDismissRequest = onDismissRequest)
+        ChargeLimitDialogContent(
+            currentLimit = currentLimit,
+            onConfirm = onConfirm,
+            onDismissRequest = onDismissRequest
+        )
     }
 }
 
 @Composable
 private fun ChargeLimitDialogContent(
+    currentLimit: Int,
+    onConfirm: (Int) -> Unit,
     onDismissRequest: () -> Unit
 ) {
+    // user's temporary limit selection
+    var selectedLimit by remember(currentLimit) {
+        mutableIntStateOf(currentLimit)
+    }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth(0.55f)
@@ -96,18 +114,18 @@ private fun ChargeLimitDialogContent(
             Text(
                 text = "Set the maximum charge level for your battery.\n" +
                         "Charging will stop automatically when the selected limit is reached.",
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
                 color = SecondaryText
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(14.dp))
 
             // Selected charge percentage
             Text(
-                text = "80%",
+                text = "$selectedLimit%",
                 fontSize = 22.sp,
-                lineHeight = 26.sp,
+                lineHeight = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = DialogText
             )
@@ -121,7 +139,7 @@ private fun ChargeLimitDialogContent(
             Spacer(Modifier.height(10.dp))
 
             // Visual slider (not interactive)
-            ChargeLimitSlider()
+            ChargeLimitSlider(selectedLimit)
 
             Spacer(Modifier.height(10.dp))
 
@@ -133,15 +151,16 @@ private fun ChargeLimitDialogContent(
                         Color(0xFFF8F8FB),
                         RoundedCornerShape(14.dp)
                     )
-                    .padding(horizontal = 18.dp)
+                    .padding(horizontal = 14.dp)
             ) {
 
                 // 50–80% option
                 ChargeLimitOption(
                     title = "50–80%",
                     description = "Recommended for daily driving",
-                    selected = true,
-                    badge = "Best for battery health"
+                    selected = selectedLimit == 80,
+                    badge = "Best for battery health",
+                    onClick = { selectedLimit = 80 }
                 )
 
                 HorizontalDivider(color = BorderGrey)
@@ -150,7 +169,8 @@ private fun ChargeLimitDialogContent(
                 ChargeLimitOption(
                     title = "90%",
                     description = "Recommended for long trips",
-                    selected = false
+                    selected = selectedLimit == 90,
+                    onClick = { selectedLimit = 90 }
                 )
 
                 HorizontalDivider(color = BorderGrey)
@@ -159,7 +179,8 @@ private fun ChargeLimitDialogContent(
                 ChargeLimitOption(
                     title = "100%",
                     description = "Use for maximum range (e.g., before a road trip)",
-                    selected = false
+                    selected = selectedLimit == 100,
+                    onClick = { selectedLimit = 100 }
                 )
             }
 
@@ -169,19 +190,21 @@ private fun ChargeLimitDialogContent(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "ⓘ",
-                    fontSize = 18.sp,
-                    color = SecondaryText
+
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_info),
+                    contentDescription = null,
+                    tint = SecondaryText,
+                    modifier = Modifier.size(18.dp)
                 )
 
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(10.dp))
 
                 Text(
                     text = "Keeping your charge limit at 80% can help extend battery\n" +
                             "lifespan over time.",
-                    fontSize = 11.sp,
-                    lineHeight = 15.sp,
+                    fontSize = 10.sp,
+                    lineHeight = 12.sp,
                     color = SecondaryText
                 )
             }
@@ -194,7 +217,7 @@ private fun ChargeLimitDialogContent(
                 horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 TextButton(
-                    onClick = {},
+                    onClick = onDismissRequest,
                     modifier = Modifier
                         .weight(1f)
                         .height(36.dp),
@@ -212,7 +235,7 @@ private fun ChargeLimitDialogContent(
                 }
 
                 Button(
-                    onClick = {},
+                    onClick = { onConfirm(selectedLimit) },
                     modifier = Modifier
                         .weight(1f)
                         .height(36.dp),
@@ -234,7 +257,7 @@ private fun ChargeLimitDialogContent(
 }
 
 @Composable
-private fun ChargeLimitSlider() {
+private fun ChargeLimitSlider(selectedLimit: Int) {
     Column(
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -244,7 +267,9 @@ private fun ChargeLimitSlider() {
                 .height(12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            val thumbPosition = maxWidth * 0.60f
+            //val thumbPosition = maxWidth * 0.60f
+            val progress = (selectedLimit - 50) / 50f
+            val thumbPosition = maxWidth * progress
 
             // Background horizontal line
             Box(
@@ -268,7 +293,7 @@ private fun ChargeLimitSlider() {
             Box(
                 modifier = Modifier
                     .offset(x = thumbPosition - 8.dp)
-                    .size(16.dp)
+                    .size(14.dp)
                     .clip(CircleShape)
                     .background(DialogText),
                 contentAlignment = Alignment.Center
@@ -325,13 +350,15 @@ private fun ChargeLimitOption(
     title: String,
     description: String,
     selected: Boolean,
-    badge: String? = null
+    badge: String? = null,
+    onClick: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
-            .padding(vertical = 6.dp),
+            .heightIn(min = 30.dp)
+            .clickable { onClick() }
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
@@ -339,7 +366,8 @@ private fun ChargeLimitOption(
         ) {
             Text(
                 text = title,
-                fontSize = 15.sp,
+                fontSize = 14.sp,
+                lineHeight = 16.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = DialogText
             )
@@ -347,7 +375,7 @@ private fun ChargeLimitOption(
             Text(
                 text = description,
                 fontSize = 10.sp,
-                lineHeight = 14.sp,
+                lineHeight = 12.sp,
                 color = SecondaryText
             )
         }
@@ -361,8 +389,8 @@ private fun ChargeLimitOption(
                         RoundedCornerShape(20.dp)
                     )
                     .padding(
-                        horizontal = 12.dp,
-                        vertical = 5.dp
+                        horizontal = 10.dp,
+                        vertical = 3.dp
                     ),
                 fontSize = 10.sp,
                 color = Color(0xFF00A94F)
@@ -374,7 +402,7 @@ private fun ChargeLimitOption(
         // Static radio indicator
         Box(
             modifier = Modifier
-                .size(18.dp)
+                .size(16.dp)
                 .border(
                     width = 1.5.dp,
                     color = if (selected)

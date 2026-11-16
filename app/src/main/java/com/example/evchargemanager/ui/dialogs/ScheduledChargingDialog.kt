@@ -17,6 +17,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.res.painterResource
+import com.example.evchargemanager.R
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
+import androidx.compose.ui.unit.Dp
 
 private val ChargingGreen = Color(0xFF00A94F)
 private val DialogText = Color(0xFF111318)
@@ -90,8 +94,8 @@ fun ScheduledChargingDialog(
                     text = "Schedule when your vehicle starts charging. Charging will begin\n" +
                             "at the selected time when plugged in.",
                     color = SecondaryText,
-                    fontSize = 13.sp,
-                    lineHeight = 17.sp
+                    fontSize = 11.sp,
+                    lineHeight = 13.sp
                 )
 
                 Spacer(Modifier.height(4.dp))
@@ -112,24 +116,26 @@ fun ScheduledChargingDialog(
                         modifier = Modifier.weight(1f),
                         color = DialogText,
                         fontSize = 13.sp,
+                        lineHeight = 16.sp,
                         fontWeight = FontWeight.Medium
                     )
-
-                    Switch(
-                        modifier = Modifier.scale(0.8f),
-                        checked = scheduleEnabled,
-                        onCheckedChange = {
-                            scheduleEnabled = it
-                        },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = ChargingGreen,
-                            checkedBorderColor = ChargingGreen,
-                            uncheckedThumbColor = Color.White,
-                            uncheckedTrackColor = Color(0xFF9DA3AE),
-                            uncheckedBorderColor = Color(0xFF9DA3AE)
+                    CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
+                        Switch(
+                            modifier = Modifier.scale(0.8f),
+                            checked = scheduleEnabled,
+                            onCheckedChange = {
+                                scheduleEnabled = it
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = ChargingGreen,
+                                checkedBorderColor = ChargingGreen,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = Color(0xFF9DA3AE),
+                                uncheckedBorderColor = Color(0xFF9DA3AE)
+                            )
                         )
-                    )
+                    }
                 }
 
                 Spacer(Modifier.height(3.dp))
@@ -142,7 +148,7 @@ fun ScheduledChargingDialog(
                             Color(0xFFF5F6FA),
                             RoundedCornerShape(12.dp)
                         )
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                        .padding(horizontal = 14.dp, vertical = 4.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -161,7 +167,7 @@ fun ScheduledChargingDialog(
                         Text(
                             ":",
                             modifier = Modifier.padding(horizontal = 4.dp),
-                            fontSize = 19.sp,
+                            fontSize = 15.sp,
                             color = DialogText
                         )
 
@@ -178,14 +184,14 @@ fun ScheduledChargingDialog(
                                 )
                                 .padding(
                                     horizontal = 10.dp,
-                                    vertical = 7.dp
+                                    vertical = 3.dp
                                 ),
                             fontSize = 13.sp,
                             color = DialogText
                         )
                     }
 
-                    Spacer(Modifier.height(5.dp))
+                    Spacer(Modifier.height(3.dp))
 
                     Text(
                         text = "Repeat",
@@ -194,7 +200,7 @@ fun ScheduledChargingDialog(
                         fontWeight = FontWeight.Medium
                     )
 
-                    Spacer(Modifier.height(7.dp))
+                    Spacer(Modifier.height(2.dp))
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -210,6 +216,7 @@ fun ScheduledChargingDialog(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .height(20.dp)
                                     .background(
                                         color = if (selected)
                                             ChargingGreen
@@ -226,7 +233,8 @@ fun ScheduledChargingDialog(
                                         Color.White
                                     else
                                         SecondaryText,
-                                    fontSize = 14.sp,
+                                    fontSize = 12.sp,
+                                    lineHeight = 14.sp,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -234,7 +242,7 @@ fun ScheduledChargingDialog(
                     }
                 }
 
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(3.dp))
 
                 HorizontalDivider(
                     color = Color(0xFFD8DCE4)
@@ -247,10 +255,12 @@ fun ScheduledChargingDialog(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Top
                 ) {
-                    Text(
-                        text = "ⓘ",
-                        color = SecondaryText,
-                        fontSize = 21.sp
+
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_info),
+                        contentDescription = null,
+                        tint = SecondaryText,
+                        modifier = Modifier.size(14.dp)
                     )
 
                     Spacer(Modifier.width(9.dp))
@@ -259,7 +269,7 @@ fun ScheduledChargingDialog(
                         Text(
                             text = "Good to know",
                             color = DialogText,
-                            fontSize = 14.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
                         )
 
@@ -267,13 +277,13 @@ fun ScheduledChargingDialog(
                             text = "Your vehicle will only start charging at the scheduled time when\n" +
                                     "plugged in. You can still charge manually at any time.",
                             color = SecondaryText,
-                            fontSize = 12.sp,
-                            lineHeight = 16.sp
+                            fontSize = 10.sp,
+                            lineHeight = 12.sp
                         )
                     }
                 }
 
-                Spacer(Modifier.height(5.dp))
+                Spacer(Modifier.height(10.dp))
 
                 // Footer buttons
                 Row(
@@ -330,7 +340,8 @@ private fun StaticTimeField(value: String) {
         Text(
             text = "⌃",
             color = SecondaryText,
-            fontSize = 20.sp
+            fontSize = 14.sp,
+            lineHeight = 10.sp
         )
 
         Text(
@@ -342,17 +353,19 @@ private fun StaticTimeField(value: String) {
                 )
                 .padding(
                     horizontal = 11.dp,
-                    vertical = 5.dp
+                    vertical = 2.dp
                 ),
             color = DialogText,
-            fontSize = 18.sp,
+            fontSize = 15.sp,
+            lineHeight = 18.sp,
             fontWeight = FontWeight.Medium
         )
 
         Text(
             text = "⌄",
             color = SecondaryText,
-            fontSize = 20.sp
+            fontSize = 14.sp,
+            lineHeight = 10.sp
         )
     }
 }
