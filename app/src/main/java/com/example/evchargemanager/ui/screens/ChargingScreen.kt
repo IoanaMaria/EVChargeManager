@@ -342,7 +342,6 @@ fun ChargingScreen(
                             .height(35.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        //Text("⌁", fontSize = 26.sp)
                         Icon(
                             //painter = painterResource(id = R.drawable.ic_calendar),
                             painter = painterResource(id = R.drawable.ic_trend),
