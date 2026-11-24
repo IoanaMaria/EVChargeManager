@@ -1,4 +1,4 @@
-package com.example.evchargemanager.ui.screens
+package com.example.evchargemanager.ui.charging
 
 import androidx.compose.ui.Modifier
 import com.example.evchargemanager.R
@@ -18,48 +18,80 @@ import androidx.compose.foundation.background
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.runtime.*
-import com.example.evchargemanager.repository.EVChargingRepository
-import com.example.evchargemanager.ui.dialogs.ScheduledChargingDialog
-import com.example.evchargemanager.ui.dialogs.ChargeLimitDialog
-import com.example.evchargemanager.ui.dialogs.StopChargingDialog
-import com.example.evchargemanager.ui.dialogs.ChargingCompletedDialog
-import com.example.evchargemanager.ui.dialogs.ChargingInterruptedDialog
-import com.example.evchargemanager.viewmodel.EVChargingViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.evchargemanager.ui.charging.dialogs.ScheduledChargingDialog
+import com.example.evchargemanager.ui.charging.dialogs.ChargeLimitDialog
+import com.example.evchargemanager.ui.charging.dialogs.StopChargingDialog
+import com.example.evchargemanager.ui.charging.dialogs.ChargingCompletedDialog
+import com.example.evchargemanager.ui.charging.dialogs.ChargingInterruptedDialog
+import com.example.evchargemanager.ui.charging.ChargingViewModel
+import com.example.evchargemanager.ui.theme.EvColors
+
+/**
+ * Stateful entry point: owns the ViewModel, collects state, shows dialogs.
+ */
+
+@Composable
+fun ChargingScreen(
+    viewModel: ChargingViewModel = viewModel(factory = ChargingViewModel.Factory)
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    ChargingContent(
+        state = state,
+        onOpenDialog = viewModel::showDialog
+    )
+
+    when (state.activeDialog) {
+        ChargingDialog.ChargeLimit -> ChargeLimitDialog(
+            currentLimit = state.chargeLimit,
+            onConfirm = viewModel::onChargeLimitConfirmed,
+            onDismissRequest = viewModel::dismissDialog
+        )
+
+        ChargingDialog.Schedule -> ScheduledChargingDialog(
+            onDismissRequest = viewModel::dismissDialog
+        )
+
+        ChargingDialog.Stop -> StopChargingDialog(
+            onDismissRequest = viewModel::dismissDialog
+        )
+
+        ChargingDialog.Completed -> ChargingCompletedDialog(
+            onDismissRequest = viewModel::dismissDialog
+        )
+
+        ChargingDialog.Interrupted -> ChargingInterruptedDialog(
+            onDismissRequest = viewModel::dismissDialog
+        )
+
+        null -> Unit
+    }
+}
 
 @Preview(widthDp = 1408, heightDp = 792)
 @Composable
 fun ChargingScreenPreview() {
-    ChargingScreen(viewModel = EVChargingViewModel(EVChargingRepository()))
+    ChargingContent(
+        state = ChargingUiState(),
+        onOpenDialog = {}
+    )
 }
+
+/**
+ * Stateless UI: only needs the state and a callback, so it can be previewed
+ * and tested without a ViewModel.
+ */
 @Composable
-fun ChargingScreen(
-    viewModel: EVChargingViewModel
+fun ChargingContent(
+    state: ChargingUiState,
+    onOpenDialog: (ChargingDialog) -> Unit
 ) {
-
-    var showScheduledDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showChargeLimitDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showStopChargingDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showChargingCompletedDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var showChargingInterruptedDialog by remember {
-        mutableStateOf(false)
-    }
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFE9EDF2))
+            .background(EvColors.ScreenBackground)
     ) {
         Column(
             modifier = Modifier
@@ -84,8 +116,6 @@ fun ChargingScreen(
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth(0.75f)
-                        //.offset(x = 160.dp)
-                        //.width(300.dp)
                         .height(190.dp)
                         .offset(x = 100.dp)
                         .align(Alignment.BottomCenter),
@@ -103,15 +133,13 @@ fun ChargingScreen(
                     Text(
                         text = "Charging",
                         modifier = Modifier
-                            .clickable {
-                                showChargingInterruptedDialog = true
-                            },
+                            .clickable { onOpenDialog(ChargingDialog.Interrupted) },
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
 
                     Button(
-                        onClick = { showStopChargingDialog = true },
+                        onClick = { onOpenDialog(ChargingDialog.Stop) },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.LightGray,
@@ -122,7 +150,7 @@ fun ChargingScreen(
                     }
                 }
 
-                //Charging information
+                // Charging information
                 Column(
                     modifier = Modifier
                         .align(Alignment.TopStart)
@@ -135,7 +163,7 @@ fun ChargingScreen(
                     )
 
                     Text(
-                        text = "to reach 80%",
+                        text = "to reach ${state.chargeLimit}%",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color.Gray
                     )
@@ -146,17 +174,15 @@ fun ChargingScreen(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 10.dp)
-                        .offset(40.dp)
-                        .clickable {
-                            showChargingCompletedDialog = true
-                        },
+                        .offset(x = 40.dp)
+                        .clickable { onOpenDialog(ChargingDialog.Completed) },
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start
                 )
             }
 
-            //charging statistics
+            // Charging statistics
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -168,9 +194,9 @@ fun ChargingScreen(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
-                ){
+                ) {
                     Text("125 kW", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Charging Power",  fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+                    Text("Charging Power", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
                 }
                 VerticalDivider(
                     modifier = Modifier.height(40.dp),
@@ -180,9 +206,9 @@ fun ChargingScreen(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ){
+                ) {
                     Text("+28 kWh", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Energy Added",  fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+                    Text("Energy Added", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
                 }
                 VerticalDivider(
                     modifier = Modifier.height(40.dp),
@@ -192,9 +218,9 @@ fun ChargingScreen(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ){
+                ) {
                     Text("34 min", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Time Remaining",  fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+                    Text("Time Remaining", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
                 }
                 VerticalDivider(
                     modifier = Modifier.height(40.dp),
@@ -204,13 +230,13 @@ fun ChargingScreen(
                 Column(
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
-                ){
+                ) {
                     Text("310 km", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ){
-                        Text("Estimated Range",  fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+                    ) {
+                        Text("Estimated Range", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
                         Icon(
                             painter = painterResource(id = R.drawable.ic_info),
                             contentDescription = null,
@@ -221,7 +247,7 @@ fun ChargingScreen(
                 }
             }
 
-            //bottom white sections
+            // Bottom white sections
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -241,9 +267,7 @@ fun ChargingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(55.dp)
-                            .clickable {
-                                showChargeLimitDialog = true
-                            },
+                            .clickable { onOpenDialog(ChargingDialog.ChargeLimit) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -271,7 +295,7 @@ fun ChargingScreen(
                             )
                         }
 
-                        Text("${viewModel.chargingLimit}%", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("${state.chargeLimit}%", fontSize = 13.sp, fontWeight = FontWeight.Bold)
 
                         Icon(
                             painter = painterResource(id = R.drawable.ic_chevron_right),
@@ -287,9 +311,7 @@ fun ChargingScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(55.dp)
-                            .clickable {
-                            showScheduledDialog = true
-                            },
+                            .clickable { onOpenDialog(ChargingDialog.Schedule) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -318,14 +340,13 @@ fun ChargingScreen(
                         }
 
                         Text("Off", fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        //Text("›", fontSize = 24.sp, color = Color.Gray)
+
                         Icon(
                             painter = painterResource(id = R.drawable.ic_chevron_right),
                             contentDescription = null,
                             modifier = Modifier.size(22.dp)
                         )
                     }
-
                 }
 
                 // Second white card
@@ -343,12 +364,10 @@ fun ChargingScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            //painter = painterResource(id = R.drawable.ic_calendar),
                             painter = painterResource(id = R.drawable.ic_trend),
                             contentDescription = null,
                             modifier = Modifier.size(22.dp)
                         )
-
 
                         Text(
                             "Charging Session",
@@ -360,7 +379,6 @@ fun ChargingScreen(
                             fontWeight = FontWeight.Bold
                         )
 
-                        //Text("›", fontSize = 24.sp, color = Color.Gray)
                         Icon(
                             painter = painterResource(id = R.drawable.ic_chevron_right),
                             contentDescription = null,
@@ -382,51 +400,6 @@ fun ChargingScreen(
                 }
             }
         }
-    }
-
-    if (showScheduledDialog) {
-        ScheduledChargingDialog(
-            onDismissRequest = {
-                showScheduledDialog = false
-            }
-        )
-    }
-
-    if (showChargeLimitDialog) {
-        ChargeLimitDialog(
-            currentLimit = viewModel.chargingLimit,
-            onConfirm = { newLimit ->
-                viewModel.updateChargingLimit(newLimit)
-                showChargeLimitDialog = false
-            },
-            onDismissRequest = {
-                showChargeLimitDialog = false
-            }
-        )
-    }
-
-    if (showStopChargingDialog) {
-        StopChargingDialog(
-            onDismissRequest = {
-                showStopChargingDialog = false
-            }
-        )
-    }
-
-    if (showChargingCompletedDialog) {
-        ChargingCompletedDialog(
-            onDismissRequest = {
-                showChargingCompletedDialog = false
-            }
-        )
-    }
-
-    if (showChargingInterruptedDialog) {
-        ChargingInterruptedDialog(
-            onDismissRequest = {
-                showChargingInterruptedDialog = false
-            }
-        )
     }
 }
 
