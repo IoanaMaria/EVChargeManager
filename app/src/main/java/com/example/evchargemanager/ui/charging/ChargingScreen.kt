@@ -1,37 +1,46 @@
 package com.example.evchargemanager.ui.charging
 
-import androidx.compose.ui.Modifier
-import com.example.evchargemanager.R
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.*
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.material3.*
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.*
-import androidx.compose.ui.Alignment
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.foundation.background
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.evchargemanager.ui.charging.dialogs.ScheduledChargingDialog
+import com.example.evchargemanager.R
+import com.example.evchargemanager.domain.model.ChargingState
+import com.example.evchargemanager.domain.model.ChargingStatus
 import com.example.evchargemanager.ui.charging.dialogs.ChargeLimitDialog
-import com.example.evchargemanager.ui.charging.dialogs.StopChargingDialog
 import com.example.evchargemanager.ui.charging.dialogs.ChargingCompletedDialog
 import com.example.evchargemanager.ui.charging.dialogs.ChargingInterruptedDialog
-import com.example.evchargemanager.ui.charging.ChargingViewModel
+import com.example.evchargemanager.ui.charging.dialogs.ScheduledChargingDialog
+import com.example.evchargemanager.ui.charging.dialogs.StopChargingDialog
 import com.example.evchargemanager.ui.theme.EvColors
+import java.time.LocalTime
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * Stateful entry point: owns the ViewModel, collects state, shows dialogs.
  */
-
 @Composable
 fun ChargingScreen(
     viewModel: ChargingViewModel = viewModel(factory = ChargingViewModel.Factory)
@@ -40,7 +49,8 @@ fun ChargingScreen(
 
     ChargingContent(
         state = state,
-        onOpenDialog = viewModel::showDialog
+        onOpenDialog = viewModel::showDialog,
+        onStartCharging = viewModel::onStartCharging
     )
 
     when (state.activeDialog) {
@@ -51,10 +61,13 @@ fun ChargingScreen(
         )
 
         ChargingDialog.Schedule -> ScheduledChargingDialog(
+            schedule = state.schedule,
+            onConfirm = viewModel::onScheduleConfirmed,
             onDismissRequest = viewModel::dismissDialog
         )
 
         ChargingDialog.Stop -> StopChargingDialog(
+            onConfirm = viewModel::onStopChargingConfirmed,
             onDismissRequest = viewModel::dismissDialog
         )
 
@@ -74,8 +87,21 @@ fun ChargingScreen(
 @Composable
 fun ChargingScreenPreview() {
     ChargingContent(
-        state = ChargingUiState(),
-        onOpenDialog = {}
+        state = ChargingUiState(
+            status = ChargingStatus(
+                state = ChargingState.Charging,
+                batteryPercent = 62,
+                powerKw = 125.0,
+                energyAddedKwh = 28.0,
+                timeRemaining = 34.minutes,
+                estimatedRangeKm = 310,
+                sessionStart = LocalTime.of(9, 50),
+                sessionDuration = 34.minutes,
+                averagePowerKw = 122.0
+            )
+        ),
+        onOpenDialog = {},
+        onStartCharging = {}
     )
 }
 
@@ -86,8 +112,12 @@ fun ChargingScreenPreview() {
 @Composable
 fun ChargingContent(
     state: ChargingUiState,
-    onOpenDialog: (ChargingDialog) -> Unit
+    onOpenDialog: (ChargingDialog) -> Unit,
+    onStartCharging: () -> Unit
 ) {
+    val status = state.status
+    val isCharging = status.state == ChargingState.Charging
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -130,6 +160,7 @@ fun ChargingContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    // Tapping the title opens the "interrupted" dialog (test trigger)
                     Text(
                         text = "Charging",
                         modifier = Modifier
@@ -139,14 +170,16 @@ fun ChargingContent(
                     )
 
                     Button(
-                        onClick = { onOpenDialog(ChargingDialog.Stop) },
+                        onClick = {
+                            if (isCharging) onOpenDialog(ChargingDialog.Stop) else onStartCharging()
+                        },
                         shape = RoundedCornerShape(12.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color.LightGray,
                             contentColor = Color.Black
                         )
                     ) {
-                        Text("Stop Charging")
+                        Text(if (isCharging) "Stop Charging" else "Start Charging")
                     }
                 }
 
@@ -156,21 +189,32 @@ fun ChargingContent(
                         .align(Alignment.TopStart)
                         .padding(top = 50.dp)
                 ) {
-                    Text(
-                        text = "34 min remaining",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    val remaining = status.timeRemaining
 
-                    Text(
-                        text = "to reach ${state.chargeLimit}%",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color.Gray
-                    )
+                    if (status.state == ChargingState.Charging && remaining != null) {
+                        Text(
+                            text = "${formatDuration(remaining)} remaining",
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Text(
+                            text = "to reach ${state.chargeLimit}%",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.Gray
+                        )
+                    } else {
+                        Text(
+                            text = status.state.label(),
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
 
+                // Tapping the percentage opens the "completed" dialog (test trigger)
                 Text(
-                    text = "62%",
+                    text = "${status.batteryPercent}%",
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 10.dp)
@@ -190,53 +234,32 @@ fun ChargingContent(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text("125 kW", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Charging Power", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(40.dp),
-                    color = Color.LightGray
+                StatItem(
+                    value = formatPower(status.powerKw),
+                    label = "Charging Power",
+                    modifier = Modifier.weight(1f)
                 )
+                VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("+28 kWh", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Energy Added", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(40.dp),
-                    color = Color.LightGray
+                StatItem(
+                    value = "+${formatEnergy(status.energyAddedKwh)}",
+                    label = "Energy Added",
+                    modifier = Modifier.weight(1f)
                 )
+                VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
 
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("34 min", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Text("Time Remaining", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
-                }
-                VerticalDivider(
-                    modifier = Modifier.height(40.dp),
-                    color = Color.LightGray
+                StatItem(
+                    value = status.timeRemaining?.let(::formatDuration) ?: "—",
+                    label = "Time Remaining",
+                    modifier = Modifier.weight(1f)
                 )
+                VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
 
-                Column(
+                StatItem(
+                    value = "${status.estimatedRangeKm} km",
+                    label = "Estimated Range",
                     modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("310 km", fontSize = 16.sp, lineHeight = 18.sp, color = Color.Black, fontWeight = FontWeight.Bold)
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Text("Estimated Range", fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+                    labelTrailing = {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_info),
                             contentDescription = null,
@@ -244,7 +267,7 @@ fun ChargingContent(
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                }
+                )
             }
 
             // Bottom white sections
@@ -339,7 +362,7 @@ fun ChargingContent(
                             )
                         }
 
-                        Text("Off", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text(state.schedule.summary(), fontSize = 13.sp, fontWeight = FontWeight.Bold)
 
                         Icon(
                             painter = painterResource(id = R.drawable.ic_chevron_right),
@@ -392,13 +415,43 @@ fun ChargingContent(
                         modifier = Modifier.padding(top = 2.dp, bottom = 1.dp),
                         verticalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        SessionDetail("Session Started", "9:50 AM")
-                        SessionDetail("Duration", "34 min")
-                        SessionDetail("Energy Added", "28 kWh")
-                        SessionDetail("Average Power", "122 kW")
+                        SessionDetail("Session Started", status.sessionStart?.let(::formatTime) ?: "—")
+                        SessionDetail("Duration", formatDuration(status.sessionDuration))
+                        SessionDetail("Energy Added", formatEnergy(status.energyAddedKwh))
+                        SessionDetail("Average Power", formatPower(status.averagePowerKw))
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun StatItem(
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+    labelTrailing: @Composable (() -> Unit)? = null
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = value,
+            fontSize = 16.sp,
+            lineHeight = 18.sp,
+            color = Color.Black,
+            fontWeight = FontWeight.Bold
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(label, fontSize = 12.sp, lineHeight = 14.sp, color = Color.Gray)
+            labelTrailing?.invoke()
         }
     }
 }

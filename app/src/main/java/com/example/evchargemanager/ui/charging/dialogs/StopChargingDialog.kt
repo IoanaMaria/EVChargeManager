@@ -11,10 +11,12 @@ import com.example.evchargemanager.ui.components.MessageDialogContent
 
 @Composable
 fun StopChargingDialog(
+    onConfirm: () -> Unit,
     onDismissRequest: () -> Unit
 ) {
     EvDialog(onDismissRequest = onDismissRequest) {
         StopChargingDialogContent(
+            onConfirm = onConfirm,
             onDismissRequest = onDismissRequest
         )
     }
@@ -22,6 +24,7 @@ fun StopChargingDialog(
 
 @Composable
 private fun StopChargingDialogContent(
+    onConfirm: () -> Unit,
     onDismissRequest: () -> Unit
 ) {
     MessageDialogContent(
@@ -35,7 +38,7 @@ private fun StopChargingDialogContent(
                 "at any time by tapping Start Charging.",
         secondaryText = "Cancel",
         primaryText = "Stop Charging",
-        onPrimaryClick = { /* TODO: stop charging */ }
+        onPrimaryClick = onConfirm
     )
 }
 
@@ -43,6 +46,7 @@ private fun StopChargingDialogContent(
 @Composable
 private fun StopChargingDialogPreview() {
     StopChargingDialogContent(
+        onConfirm = {},
         onDismissRequest = {}
     )
 }

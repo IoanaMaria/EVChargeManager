@@ -1,11 +1,12 @@
 package com.example.evchargemanager.ui.charging
 
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.evchargemanager.app.EvChargeApplication
+import com.example.evchargemanager.domain.model.ChargeSchedule
 import com.example.evchargemanager.domain.repository.VehicleEnergyRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,11 +23,21 @@ class ChargingViewModel(
     private val activeDialog = MutableStateFlow<ChargingDialog?>(null)
 
     val uiState: StateFlow<ChargingUiState> =
-        combine(repository.chargeLimit, activeDialog) { limit, dialog ->
-            ChargingUiState(chargeLimit = limit, activeDialog = dialog)
+        combine(
+            repository.chargingStatus,
+            repository.chargeLimit,
+            repository.chargeSchedule,
+            activeDialog
+        ) { status, limit, schedule, dialog ->
+            ChargingUiState(
+                status = status,
+                chargeLimit = limit,
+                schedule = schedule,
+                activeDialog = dialog
+            )
         }.stateIn(
             scope = viewModelScope,
-            started = SharingStarted.Companion.WhileSubscribed(5_000),
+            started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ChargingUiState()
         )
 
@@ -41,11 +52,28 @@ class ChargingViewModel(
         }
     }
 
+    fun onScheduleConfirmed(schedule: ChargeSchedule) {
+        viewModelScope.launch {
+            repository.setChargeSchedule(schedule)
+            dismissDialog()
+        }
+    }
+
+    fun onStartCharging() {
+        viewModelScope.launch { repository.startCharging() }
+    }
+
+    fun onStopChargingConfirmed() {
+        viewModelScope.launch {
+            repository.stopCharging()
+            dismissDialog()
+        }
+    }
+
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                val app =
-                    this[ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY] as EvChargeApplication
+                val app = this[APPLICATION_KEY] as EvChargeApplication
                 ChargingViewModel(app.container.vehicleEnergyRepository)
             }
         }

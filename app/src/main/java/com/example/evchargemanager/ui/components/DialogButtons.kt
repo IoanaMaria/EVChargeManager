@@ -38,7 +38,8 @@ fun DialogButtonRow(
     primaryText: String,
     onPrimaryClick: () -> Unit,
     modifier: Modifier = Modifier,
-    size: DialogButtonSize = DialogButtonSize.Compact
+    size: DialogButtonSize = DialogButtonSize.Compact,
+    primaryEnabled: Boolean = true
 ) {
     val shape = RoundedCornerShape(size.cornerRadius)
 
@@ -67,13 +68,16 @@ fun DialogButtonRow(
 
         Button(
             onClick = onPrimaryClick,
+            enabled = primaryEnabled,
             modifier = Modifier
                 .weight(1f)
                 .height(size.height),
             shape = shape,
             colors = ButtonDefaults.buttonColors(
                 containerColor = EvColors.ButtonPrimary,
-                contentColor = EvColors.OnButtonPrimary
+                contentColor = EvColors.OnButtonPrimary,
+                disabledContainerColor = EvColors.ButtonPrimary.copy(alpha = 0.3f),
+                disabledContentColor = EvColors.OnButtonPrimary.copy(alpha = 0.7f)
             ),
             contentPadding = PaddingValues(4.dp)
         ) {

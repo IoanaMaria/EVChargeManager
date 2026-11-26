@@ -187,7 +187,7 @@ private fun ChargeLimitSlider(selectedLimit: Int) {
             contentAlignment = Alignment.CenterStart
         ) {
             val progress = (selectedLimit - 50) / 50f
-            val thumbPosition = maxWidth * progress
+            val thumbPosition = (maxWidth - 14.dp) * progress
 
             // Background horizontal line
             Box(

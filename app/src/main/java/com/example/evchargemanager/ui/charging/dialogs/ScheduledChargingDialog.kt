@@ -1,6 +1,7 @@
 package com.example.evchargemanager.ui.charging.dialogs
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -26,13 +28,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.evchargemanager.R
+import com.example.evchargemanager.domain.model.ChargeSchedule
 import com.example.evchargemanager.ui.components.DialogButtonRow
 import com.example.evchargemanager.ui.components.DialogHeader
 import com.example.evchargemanager.ui.components.DialogInfoRow
@@ -40,21 +49,35 @@ import com.example.evchargemanager.ui.components.DialogSection
 import com.example.evchargemanager.ui.components.EvDialog
 import com.example.evchargemanager.ui.components.EvDialogSurface
 import com.example.evchargemanager.ui.theme.EvColors
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.TextStyle as DayTextStyle
+import java.util.Locale
+import androidx.compose.foundation.layout.size
+
+/** How many minutes the minute arrows move per tap. */
+private const val MinuteStep = 5
 
 @Preview(showBackground = true, widthDp = 1100, heightDp = 850)
 @Composable
 fun ScheduledChargingDialogPreview() {
     ScheduledChargingDialogContent(
+        schedule = ChargeSchedule.Default.copy(enabled = true),
+        onConfirm = {},
         onDismissRequest = {}
     )
 }
 
 @Composable
 fun ScheduledChargingDialog(
+    schedule: ChargeSchedule,
+    onConfirm: (ChargeSchedule) -> Unit,
     onDismissRequest: () -> Unit
 ) {
     EvDialog(onDismissRequest = onDismissRequest) {
         ScheduledChargingDialogContent(
+            schedule = schedule,
+            onConfirm = onConfirm,
             onDismissRequest = onDismissRequest
         )
     }
@@ -62,10 +85,28 @@ fun ScheduledChargingDialog(
 
 @Composable
 private fun ScheduledChargingDialogContent(
+    schedule: ChargeSchedule,
+    onConfirm: (ChargeSchedule) -> Unit,
     onDismissRequest: () -> Unit
 ) {
-    // The only interactive state in this dialog
-    var scheduleEnabled by remember { mutableStateOf(true) }
+    // The user's edits; only sent out when Save is pressed.
+    var draft by remember(schedule) { mutableStateOf(schedule) }
+
+    val time = draft.startTime
+    val hour12 = time.hour12()
+    val minute = time.minute
+    val isPm = time.hour >= 12
+    val controlsEnabled = draft.enabled
+    // A schedule with no days would never start, so Save needs at least one day.
+    val canSave = !draft.enabled || draft.days.isNotEmpty()
+
+    fun setTime(
+        newHour12: Int = hour12,
+        newMinute: Int = minute,
+        newPm: Boolean = isPm
+    ) {
+        draft = draft.copy(startTime = timeOf(newHour12, newMinute, newPm))
+    }
 
     // Same width and max height as the Charge Limit dialog.
     EvDialogSurface(
@@ -112,8 +153,8 @@ private fun ScheduledChargingDialogContent(
                 ) {
                     Switch(
                         modifier = Modifier.scale(0.8f),
-                        checked = scheduleEnabled,
-                        onCheckedChange = { scheduleEnabled = it },
+                        checked = draft.enabled,
+                        onCheckedChange = { draft = draft.copy(enabled = it) },
                         colors = SwitchDefaults.colors(
                             checkedThumbColor = Color.White,
                             checkedTrackColor = EvColors.ChargingGreen,
@@ -129,8 +170,9 @@ private fun ScheduledChargingDialogContent(
 
         Spacer(Modifier.height(8.dp))
 
-        // Time and repeat section (UI only)
+        // Time and repeat section; dimmed and inactive while the schedule is off
         DialogSection(
+            modifier = Modifier.alpha(if (controlsEnabled) 1f else 0.4f),
             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
         ) {
             Row(
@@ -145,7 +187,13 @@ private fun ScheduledChargingDialogContent(
                     fontWeight = FontWeight.Medium
                 )
 
-                StaticTimeField("11")
+                TimeField(
+                    value = hour12.twoDigits(),
+                    label = "hour",
+                    enabled = controlsEnabled,
+                    onIncrement = { setTime(newHour12 = if (hour12 == 12) 1 else hour12 + 1) },
+                    onDecrement = { setTime(newHour12 = if (hour12 == 1) 12 else hour12 - 1) }
+                )
 
                 Text(
                     text = ":",
@@ -154,14 +202,23 @@ private fun ScheduledChargingDialogContent(
                     color = EvColors.TextPrimary
                 )
 
-                StaticTimeField("00")
+                TimeField(
+                    value = minute.twoDigits(),
+                    label = "minute",
+                    enabled = controlsEnabled,
+                    onIncrement = { setTime(newMinute = (minute + MinuteStep) % 60) },
+                    onDecrement = { setTime(newMinute = (minute - MinuteStep + 60) % 60) }
+                )
 
                 Spacer(Modifier.width(8.dp))
 
+                // AM / PM toggle
                 Text(
-                    text = "PM",
+                    text = if (isPm) "PM" else "AM",
                     modifier = Modifier
-                        .background(EvColors.FieldGrey, RoundedCornerShape(6.dp))
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(EvColors.FieldGrey)
+                        .clickable(enabled = controlsEnabled) { setTime(newPm = !isPm) }
                         .padding(horizontal = 10.dp, vertical = 3.dp),
                     fontSize = 13.sp,
                     color = EvColors.TextPrimary
@@ -183,30 +240,31 @@ private fun ScheduledChargingDialogContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(7.dp)
             ) {
-                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-                    .forEachIndexed { index, day ->
+                DayOfWeek.values().forEach { day ->
+                    val selected = day in draft.days
 
-                        val selected = index < 5
-
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(26.dp)
-                                .background(
-                                    color = if (selected) EvColors.ChargingGreen else EvColors.FieldGrey,
-                                    shape = RoundedCornerShape(50)
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = day,
-                                color = if (selected) Color.White else EvColors.TextSecondary,
-                                fontSize = 12.sp,
-                                lineHeight = 14.sp,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(26.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(if (selected) EvColors.ChargingGreen else EvColors.FieldGrey)
+                            .clickable(enabled = controlsEnabled) {
+                                draft = draft.copy(
+                                    days = if (selected) draft.days - day else draft.days + day
+                                )
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = day.getDisplayName(DayTextStyle.SHORT, Locale.getDefault()),
+                            color = if (selected) Color.White else EvColors.TextSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 14.sp,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
+                }
             }
         }
 
@@ -233,23 +291,25 @@ private fun ScheduledChargingDialogContent(
             secondaryText = "Cancel",
             onSecondaryClick = onDismissRequest,
             primaryText = "Save",
-            onPrimaryClick = { /* TODO: save the schedule */ }
+            onPrimaryClick = { onConfirm(draft) },
+            primaryEnabled = canSave
         )
     }
 }
 
-// Reusable visual time field (not interactive)
+/** Number box with an up arrow above and a down arrow below. */
 @Composable
-private fun StaticTimeField(value: String) {
+private fun TimeField(
+    value: String,
+    label: String,
+    enabled: Boolean,
+    onIncrement: () -> Unit,
+    onDecrement: () -> Unit
+) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text(
-            text = "⌃",
-            color = EvColors.TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 10.sp
-        )
+        TimeArrow(up = true, label = "Increase $label", enabled = enabled, onClick = onIncrement)
 
         Text(
             text = value,
@@ -262,11 +322,46 @@ private fun StaticTimeField(value: String) {
             fontWeight = FontWeight.Medium
         )
 
-        Text(
-            text = "⌄",
-            color = EvColors.TextSecondary,
-            fontSize = 14.sp,
-            lineHeight = 10.sp
+        TimeArrow(up = false, label = "Decrease $label", enabled = enabled, onClick = onDecrement)
+    }
+}
+
+/** Chevron button: small icon, 44 x 18dp tap area, announced as a button by screen readers. */
+@Composable
+private fun TimeArrow(
+    up: Boolean,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .width(44.dp)
+            .height(18.dp)
+            .clickable(
+                enabled = enabled,
+                role = Role.Button,
+                onClickLabel = label,
+                onClick = onClick
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        // Reuses the existing right chevron, rotated to point up or down
+        Icon(
+            painter = painterResource(id = R.drawable.ic_chevron_right),
+            contentDescription = null,
+            tint = EvColors.TextSecondary,
+            modifier = Modifier
+                .size(14.dp)
+                .rotate(if (up) -90f else 90f)
         )
     }
 }
+
+// 12-hour clock helpers (the domain model stores a 24-hour LocalTime)
+private fun LocalTime.hour12(): Int = if (hour % 12 == 0) 12 else hour % 12
+
+private fun timeOf(hour12: Int, minute: Int, pm: Boolean): LocalTime =
+    LocalTime.of((hour12 % 12) + if (pm) 12 else 0, minute)
+
+private fun Int.twoDigits(): String = toString().padStart(2, '0')
