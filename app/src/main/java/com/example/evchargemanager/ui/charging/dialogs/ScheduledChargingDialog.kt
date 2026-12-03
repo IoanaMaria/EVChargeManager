@@ -111,7 +111,7 @@ private fun ScheduledChargingDialogContent(
     // Same width and max height as the Charge Limit dialog.
     EvDialogSurface(
         widthFraction = 0.55f,
-        maxHeight = 400.dp,
+        maxHeight = 500.dp,
         contentPadding = PaddingValues(horizontal = 18.dp, vertical = 8.dp)
     ) {
         DialogHeader(
@@ -119,7 +119,7 @@ private fun ScheduledChargingDialogContent(
             onClose = onDismissRequest
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
 
         Text(
             text = "Schedule when your vehicle starts charging. Charging will begin\n" +
@@ -129,7 +129,7 @@ private fun ScheduledChargingDialogContent(
             lineHeight = 13.sp
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(18.dp))
 
         // Scheduled Charging toggle
         DialogSection {
@@ -168,7 +168,7 @@ private fun ScheduledChargingDialogContent(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
 
         // Time and repeat section; dimmed and inactive while the schedule is off
         DialogSection(
@@ -225,7 +225,7 @@ private fun ScheduledChargingDialogContent(
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(14.dp))
 
             Text(
                 text = "Repeat",
@@ -234,7 +234,7 @@ private fun ScheduledChargingDialogContent(
                 fontWeight = FontWeight.Medium
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(10.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -246,7 +246,7 @@ private fun ScheduledChargingDialogContent(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(26.dp)
+                            .height(36.dp)
                             .clip(RoundedCornerShape(50))
                             .background(if (selected) EvColors.ChargingGreen else EvColors.FieldGrey)
                             .clickable(enabled = controlsEnabled) {
@@ -268,11 +268,11 @@ private fun ScheduledChargingDialogContent(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
 
         HorizontalDivider(color = EvColors.Divider)
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
 
         // Good to know section
         DialogInfoRow(
@@ -283,7 +283,7 @@ private fun ScheduledChargingDialogContent(
         )
 
         // Minimum gap, then any leftover height goes here so the buttons sit at the bottom
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(14.dp))
         Spacer(Modifier.weight(1f))
 
         // Footer buttons

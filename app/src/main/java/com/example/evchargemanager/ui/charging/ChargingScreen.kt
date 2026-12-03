@@ -76,6 +76,7 @@ fun ChargingScreen(
         )
 
         ChargingDialog.Interrupted -> ChargingInterruptedDialog(
+            onRetry = viewModel::onRetryCharging,
             onDismissRequest = viewModel::dismissDialog
         )
 
@@ -122,6 +123,7 @@ fun ChargingContent(
         modifier = Modifier
             .fillMaxSize()
             .background(EvColors.ScreenBackground)
+            .safeDrawingPadding()
     ) {
         Column(
             modifier = Modifier
@@ -289,7 +291,7 @@ fun ChargingContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(55.dp)
+                            .weight(1f)
                             .clickable { onOpenDialog(ChargingDialog.ChargeLimit) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -333,7 +335,7 @@ fun ChargingContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(55.dp)
+                            .weight(1f)
                             .clickable { onOpenDialog(ChargingDialog.Schedule) },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -383,7 +385,7 @@ fun ChargingContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(35.dp),
+                            .height(44.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -412,8 +414,10 @@ fun ChargingContent(
                     HorizontalDivider(color = Color.LightGray)
 
                     Column(
-                        modifier = Modifier.padding(top = 2.dp, bottom = 1.dp),
-                        verticalArrangement = Arrangement.spacedBy(1.dp)
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        verticalArrangement = Arrangement.SpaceEvenly
                     ) {
                         SessionDetail("Session Started", status.sessionStart?.let(::formatTime) ?: "—")
                         SessionDetail("Duration", formatDuration(status.sessionDuration))
@@ -465,7 +469,7 @@ fun SessionDetail(label: String, value: String) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.Gray, fontSize = 11.sp, lineHeight = 13.sp)
-        Text(value, color = Color.Gray, fontSize = 11.sp, lineHeight = 13.sp)
+        Text(label, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
+        Text(value, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
     }
 }

@@ -17,6 +17,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.evchargemanager.ui.theme.EvColors
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 /**
  * The dialog window. Needed only at runtime, never in a @Preview
@@ -49,21 +52,27 @@ fun EvDialogSurface(
     horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = modifier
-            .fillMaxWidth(widthFraction)
-            .widthIn(max = maxWidth)
-            .heightIn(max = maxHeight),
-        shape = RoundedCornerShape(cornerRadius),
-        color = EvColors.DialogBackground,
-        shadowElevation = 12.dp
+    val base = LocalDensity.current
+    // Only text (sp) gets bigger; dp sizes and the card's height stay the same
+    CompositionLocalProvider(
+        LocalDensity provides Density(base.density, base.fontScale * 1.25f)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(contentPadding),
-            horizontalAlignment = horizontalAlignment,
-            content = content
-        )
+        Surface(
+            modifier = modifier
+                .fillMaxWidth(widthFraction)
+                .widthIn(max = maxWidth)
+                .heightIn(max = maxHeight),
+            shape = RoundedCornerShape(cornerRadius),
+            color = EvColors.DialogBackground,
+            shadowElevation = 12.dp
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(contentPadding),
+                horizontalAlignment = horizontalAlignment,
+                content = content
+            )
+        }
     }
 }

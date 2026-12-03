@@ -8,10 +8,12 @@ import com.example.evchargemanager.ui.components.MessageDialogContent
 
 @Composable
 fun ChargingInterruptedDialog(
+    onRetry: () -> Unit,
     onDismissRequest: () -> Unit
 ) {
     EvDialog(onDismissRequest = onDismissRequest) {
         ChargingInterruptedDialogContent(
+            onRetry = onRetry,
             onDismissRequest = onDismissRequest
         )
     }
@@ -19,6 +21,7 @@ fun ChargingInterruptedDialog(
 
 @Composable
 private fun ChargingInterruptedDialogContent(
+    onRetry: () -> Unit,
     onDismissRequest: () -> Unit
 ) {
     MessageDialogContent(
@@ -29,7 +32,7 @@ private fun ChargingInterruptedDialogContent(
                 "Please check the charging cable and power supply.",
         secondaryText = "Close",
         primaryText = "Retry",
-        onPrimaryClick = onDismissRequest // TODO: retry charging
+        onPrimaryClick = onRetry
     )
 }
 
@@ -37,6 +40,7 @@ private fun ChargingInterruptedDialogContent(
 @Composable
 private fun ChargingInterruptedDialogPreview() {
     ChargingInterruptedDialogContent(
+        onRetry = {},
         onDismissRequest = {}
     )
 }

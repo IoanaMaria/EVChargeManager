@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.evchargemanager.domain.model.ChargingState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 class ChargingViewModel(
     private val repository: VehicleEnergyRepository
@@ -40,6 +43,34 @@ class ChargingViewModel(
             started = SharingStarted.WhileSubscribed(5_000),
             initialValue = ChargingUiState()
         )
+
+    init {
+        // Shows Completed / Interrupted only when charging actually ends,
+        // not when the app starts and the car is already full or idle.
+        viewModelScope.launch {
+            var previous: ChargingState? = null
+            repository.chargingStatus
+                .map { it.state }
+                .distinctUntilChanged()
+                .collect { current ->
+                    if (previous == ChargingState.Charging) {
+                        when (current) {
+                            ChargingState.Completed -> showDialog(ChargingDialog.Completed)
+                            ChargingState.Interrupted -> showDialog(ChargingDialog.Interrupted)
+                            else -> Unit
+                        }
+                    }
+                    previous = current
+                }
+        }
+    }
+
+    fun onRetryCharging() {
+        viewModelScope.launch {
+            repository.startCharging()
+            dismissDialog()
+        }
+    }
 
     fun showDialog(dialog: ChargingDialog) = activeDialog.update { dialog }
     fun dismissDialog() = activeDialog.update { null }

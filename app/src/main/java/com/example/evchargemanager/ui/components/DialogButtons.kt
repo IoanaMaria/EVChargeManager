@@ -25,9 +25,9 @@ enum class DialogButtonSize(
     val cornerRadius: Dp,
     val spacing: Dp
 ) {
-    Compact(height = 36.dp, fontSize = 13.sp, cornerRadius = 12.dp, spacing = 14.dp),
-    Medium(height = 40.dp, fontSize = 14.sp, cornerRadius = 8.dp, spacing = 14.dp),
-    Large(height = 48.dp, fontSize = 16.sp, cornerRadius = 10.dp, spacing = 16.dp)
+    Compact(height = 48.dp, fontSize = 13.sp, cornerRadius = 12.dp, spacing = 14.dp),
+    Medium(height = 52.dp, fontSize = 14.sp, cornerRadius = 10.dp, spacing = 14.dp),
+    Large(height = 56.dp, fontSize = 16.sp, cornerRadius = 12.dp, spacing = 16.dp)
 }
 
 /** Secondary (grey) + primary (black) button pair at the bottom of a dialog. */

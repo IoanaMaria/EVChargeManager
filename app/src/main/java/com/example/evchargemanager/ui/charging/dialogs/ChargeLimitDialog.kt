@@ -40,6 +40,7 @@ import com.example.evchargemanager.ui.components.DialogSection
 import com.example.evchargemanager.ui.components.EvDialog
 import com.example.evchargemanager.ui.components.EvDialogSurface
 import com.example.evchargemanager.ui.theme.EvColors
+import androidx.compose.ui.graphics.Color
 
 @Preview(showBackground = true, widthDp = 1100, heightDp = 850)
 @Composable
@@ -79,7 +80,7 @@ private fun ChargeLimitDialogContent(
 
     EvDialogSurface(
         widthFraction = 0.55f,
-        maxHeight = 400.dp
+        maxHeight = 500.dp
     ) {
         DialogHeader(
             title = "Charge Limit",
@@ -87,7 +88,7 @@ private fun ChargeLimitDialogContent(
             height = 26.dp
         )
 
-        Spacer(Modifier.height(7.dp))
+        Spacer(Modifier.height(10.dp))
 
         // Description
         Text(
@@ -98,7 +99,7 @@ private fun ChargeLimitDialogContent(
             color = EvColors.TextSecondary
         )
 
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(20.dp))
 
         // Selected charge percentage
         Text(
@@ -115,12 +116,12 @@ private fun ChargeLimitDialogContent(
             color = EvColors.TextSecondary
         )
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(16.dp))
 
         // Visual slider (not interactive)
         ChargeLimitSlider(selectedLimit)
 
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(18.dp))
 
         // Charge limit options
         DialogSection(cornerRadius = 14.dp) {
@@ -152,7 +153,7 @@ private fun ChargeLimitDialogContent(
             )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(14.dp))
 
         // Battery health information
         DialogInfoRow(
@@ -177,81 +178,54 @@ private fun ChargeLimitDialogContent(
 
 @Composable
 private fun ChargeLimitSlider(selectedLimit: Int) {
-    Column(
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    val labels = listOf(50, 60, 70, 80, 90, 100)
+    val labelWidth = 36.dp
+
+    // Inset by half a label, so the first and last labels don't stick out of the dialog
+    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = labelWidth / 2)) {
         BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(12.dp),
+            modifier = Modifier.fillMaxWidth().height(12.dp),
             contentAlignment = Alignment.CenterStart
         ) {
-            val progress = (selectedLimit - 50) / 50f
-            val thumbPosition = (maxWidth - 14.dp) * progress
+            val progress = ((selectedLimit - 50) / 50f).coerceIn(0f, 1f)
+            val thumbPosition = maxWidth * progress
 
-            // Background horizontal line
             Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(EvColors.SliderTrack)
+                Modifier.fillMaxWidth().height(5.dp)
+                    .clip(CircleShape).background(EvColors.SliderTrack)
             )
-
-            // Green active line
             Box(
-                modifier = Modifier
-                    .width(thumbPosition)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(EvColors.ChargingGreenBright)
+                Modifier.width(thumbPosition).height(5.dp)
+                    .clip(CircleShape).background(EvColors.ChargingGreenBright)
             )
-
-            // Slider thumb (14dp wide, so offset by half = 7dp to center it)
             Box(
-                modifier = Modifier
-                    .offset(x = thumbPosition - 7.dp)
-                    .size(14.dp)
-                    .clip(CircleShape)
-                    .background(EvColors.TextPrimary),
+                Modifier.offset(x = thumbPosition - 7.dp).size(14.dp)
+                    .clip(CircleShape).background(EvColors.TextPrimary),
                 contentAlignment = Alignment.Center
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(androidx.compose.ui.graphics.Color.White)
-                )
+                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
             }
         }
 
-        // Percentage labels and small vertical marks
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            listOf("50%", "60%", "70%", "80%", "90%", "100%")
-                .forEachIndexed { index, label ->
-
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        // Small line directly below the slider
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(5.dp)
-                                .background(EvColors.SliderTick)
-                        )
-
-                        Text(
-                            text = label,
-                            fontSize = 11.sp,
-                            fontWeight = if (index == 3) FontWeight.Bold else FontWeight.Normal,
-                            color = if (index == 3) EvColors.TextPrimary else EvColors.TextSecondary
-                        )
-                    }
+        // Each tick and label is centered exactly at its place on the track
+        BoxWithConstraints(modifier = Modifier.fillMaxWidth().height(30.dp)) {
+            labels.forEach { value ->
+                val fraction = (value - 50) / 50f
+                Column(
+                    modifier = Modifier
+                        .width(labelWidth)
+                        .offset(x = maxWidth * fraction - labelWidth / 2),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(Modifier.width(1.dp).height(5.dp).background(EvColors.SliderTick))
+                    Text(
+                        text = "$value%",
+                        fontSize = 11.sp,
+                        fontWeight = if (value == 80) FontWeight.Bold else FontWeight.Normal,
+                        color = if (value == 80) EvColors.TextPrimary else EvColors.TextSecondary
+                    )
                 }
+            }
         }
     }
 }
