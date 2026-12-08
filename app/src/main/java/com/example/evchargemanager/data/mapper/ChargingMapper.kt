@@ -27,9 +27,9 @@ fun CarChargingReading.toChargingStatus(session: ChargeSessionInfo): ChargingSta
     val level = batteryLevelWh
     val capacity = batteryCapacityWh
     val percent = if (level != null && capacity != null && capacity > 0f) {
-        ((level / capacity) * 100f).roundToInt().coerceIn(0, 100)
+        ((level / capacity) * 100f).coerceIn(0f, 100f)
     } else {
-        0
+        0f
     }
 
     // Positive charge rate means charging; a negative value (discharging) is shown as 0.

@@ -11,7 +11,7 @@ enum class ChargingState { Idle, Charging, Completed, Interrupted }
  */
 data class ChargingStatus(
     val state: ChargingState,
-    val batteryPercent: Int,
+    val batteryPercent: Float,
     val powerKw: Double,
     val energyAddedKwh: Double,
     val timeRemaining: Duration?,      // null when not charging
@@ -24,7 +24,7 @@ data class ChargingStatus(
         /** Shown until the first real value arrives. */
         val Empty = ChargingStatus(
             state = ChargingState.Idle,
-            batteryPercent = 0,
+            batteryPercent = 0f,
             powerKw = 0.0,
             energyAddedKwh = 0.0,
             timeRemaining = null,

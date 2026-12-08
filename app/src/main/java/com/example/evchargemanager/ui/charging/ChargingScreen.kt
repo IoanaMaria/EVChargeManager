@@ -91,7 +91,7 @@ fun ChargingScreenPreview() {
         state = ChargingUiState(
             status = ChargingStatus(
                 state = ChargingState.Charging,
-                batteryPercent = 62,
+                batteryPercent = 62f,
                 powerKw = 125.0,
                 energyAddedKwh = 28.0,
                 timeRemaining = 34.minutes,
@@ -162,11 +162,8 @@ fun ChargingContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Tapping the title opens the "interrupted" dialog (test trigger)
                     Text(
                         text = "Charging",
-                        modifier = Modifier
-                            .clickable { onOpenDialog(ChargingDialog.Interrupted) },
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
                     )
@@ -214,14 +211,12 @@ fun ChargingContent(
                     }
                 }
 
-                // Tapping the percentage opens the "completed" dialog (test trigger)
                 Text(
-                    text = "${status.batteryPercent}%",
+                    text = "%.1f%%".format(status.batteryPercent),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 10.dp)
-                        .offset(x = 40.dp)
-                        .clickable { onOpenDialog(ChargingDialog.Completed) },
+                        .offset(x = 40.dp),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start

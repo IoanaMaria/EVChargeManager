@@ -17,7 +17,7 @@ class FakeVehicleEnergyRepository : VehicleEnergyRepository {
     private val _chargingStatus = MutableStateFlow(
         ChargingStatus(
             state = ChargingState.Charging,
-            batteryPercent = 62,
+            batteryPercent = 62f,
             powerKw = 125.0,
             energyAddedKwh = 28.0,
             timeRemaining = 34.minutes,

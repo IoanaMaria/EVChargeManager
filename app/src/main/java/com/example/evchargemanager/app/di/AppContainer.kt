@@ -27,11 +27,15 @@ class AppContainer(context: Context) {
         }
     }
 
-    // The one line that decides where the data comes from:
-    // the real car on an automotive device, the fake everywhere else (phone emulator, previews, tests).
+    private val useFakeData = true   // set to false for the real car
+
     val vehicleEnergyRepository: VehicleEnergyRepository by lazy {
-        carConnection
-            ?.let { CarVehicleEnergyRepository(CarEnergySource(it), appScope) }
-            ?: FakeVehicleEnergyRepository()
+        if (useFakeData) {
+            FakeVehicleEnergyRepository()
+        } else {
+            carConnection
+                ?.let { CarVehicleEnergyRepository(CarEnergySource(it), appScope) }
+                ?: FakeVehicleEnergyRepository()
+        }
     }
 }
