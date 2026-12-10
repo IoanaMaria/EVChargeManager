@@ -141,17 +141,14 @@ fun ChargingContent(
                     .fillMaxWidth()
                     .weight(0.57f)
             ) {
-
-                // Car image only in this section
                 Image(
                     painter = painterResource(id = R.drawable.car_background),
                     contentDescription = null,
                     modifier = Modifier
-                        .fillMaxWidth(0.75f)
-                        .height(190.dp)
-                        .offset(x = 100.dp)
-                        .align(Alignment.BottomCenter),
-                    contentScale = ContentScale.FillBounds
+                        .fillMaxWidth(0.95f)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 24.dp, y = 30.dp),    // moves the car down, closer to the statistics
+                    contentScale = ContentScale.Fit    // keeps the real proportions
                 )
 
                 // Charging title and button
@@ -215,8 +212,7 @@ fun ChargingContent(
                     text = "%.1f%%".format(status.batteryPercent),
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .padding(top = 10.dp)
-                        .offset(x = 40.dp),
+                        .padding(top = 10.dp),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Start

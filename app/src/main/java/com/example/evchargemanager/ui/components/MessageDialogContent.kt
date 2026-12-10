@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 
 /**
  * Shared layout for the icon + heading + message + two buttons dialogs
@@ -34,22 +35,26 @@ fun MessageDialogContent(
     modifier: Modifier = Modifier,
     title: String? = null,                       // header title; null = only the "×" on the right
     iconSize: DpSize = DpSize(64.dp, 64.dp),     // drawn size, always centered in a 90dp slot
+    iconSlotHeight: Dp = 90.dp,
     headingFontSize: TextUnit = 20.sp
 ) {
     EvDialogSurface(
         modifier = modifier,
-        widthFraction = 0.55f,
-        maxWidth = 500.dp,
+        widthFraction = 0.40f,
+        maxWidth = 320.dp,
         cornerRadius = 12.dp,
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val topGap = if (title != null) 20.dp else 6.dp
+        val extraBelow = 20.dp - topGap      // the space taken from above goes below, so heights stay equal
+
         DialogHeader(title = title, onClose = onDismissRequest)
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(topGap))
 
         Box(
-            modifier = Modifier.height(90.dp),
+            Modifier.height(iconSlotHeight),
             contentAlignment = Alignment.Center
         ) {
             DialogIcon(iconRes = iconRes, modifier = Modifier.size(iconSize))
@@ -59,7 +64,7 @@ fun MessageDialogContent(
 
         DialogHeading(text = heading, fontSize = headingFontSize)
 
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(16.dp + extraBelow))
 
         DialogMessage(text = message)
 

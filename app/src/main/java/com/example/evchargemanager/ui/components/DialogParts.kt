@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.evchargemanager.R
 import com.example.evchargemanager.ui.theme.EvColors
+import androidx.compose.foundation.layout.offset
 
 /**
  * Header with the "×" close button.
@@ -41,21 +42,29 @@ fun DialogHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     title: String? = null,
-    height: Dp = 28.dp
+    height: Dp = 40.dp
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
     ) {
-        Text(
-            text = "×",
+        // Square tap area, with the "×" centered in it
+        Box(
             modifier = Modifier
                 .align(if (title != null) Alignment.CenterStart else Alignment.CenterEnd)
+                .offset(x = if (title != null) (-8).dp else 8.dp)   // keeps the "×" lined up with the content edge
+                .size(height)
                 .clickable(onClickLabel = "Close", onClick = onClose),
-            fontSize = 28.sp,
-            color = if (title != null) EvColors.TextPrimary else EvColors.TextSecondary
-        )
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "×",
+                fontSize = 40.sp,
+                lineHeight = 40.sp,
+                color = if (title != null) EvColors.TextPrimary else EvColors.TextSecondary
+            )
+        }
 
         if (title != null) {
             Text(
@@ -154,7 +163,7 @@ fun DialogHeading(
         text = text,
         modifier = modifier,
         fontSize = fontSize,
-        lineHeight = 24.sp,
+        lineHeight = fontSize * 1.2f,
         fontWeight = FontWeight.Bold,
         color = EvColors.TextPrimary,
         textAlign = TextAlign.Center

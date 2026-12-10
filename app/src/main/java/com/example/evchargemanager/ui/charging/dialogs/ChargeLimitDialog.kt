@@ -3,7 +3,6 @@ package com.example.evchargemanager.ui.charging.dialogs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -84,8 +83,7 @@ private fun ChargeLimitDialogContent(
     ) {
         DialogHeader(
             title = "Charge Limit",
-            onClose = onDismissRequest,
-            height = 26.dp
+            onClose = onDismissRequest
         )
 
         Spacer(Modifier.height(10.dp))
