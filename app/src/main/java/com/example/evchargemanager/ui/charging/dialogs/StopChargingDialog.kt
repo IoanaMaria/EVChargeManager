@@ -31,7 +31,8 @@ private fun StopChargingDialogContent(
         onDismissRequest = onDismissRequest,
         title = "Stop Charging",
         iconRes = R.drawable.ic_stop_charging,
-        iconSize = DpSize(100.dp, 90.dp),
+        iconSize = DpSize(120.dp, 110.dp),
+        iconSlotHeight = 110.dp,
         heading = "Are you sure you want to stop charging?",
         headingFontSize = 16.sp,
         message = "Charging will stop now. You can resume charging\n" +
