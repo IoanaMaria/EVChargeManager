@@ -1,6 +1,9 @@
+import com.google.protobuf.gradle.*
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.google.protobuf")
 }
 
 android {
@@ -61,4 +64,32 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
+
+    // Generated KUKSA VAL v2 client: no hand-written protobuf byte parsing remains.
+    implementation("io.grpc:grpc-okhttp:1.65.1")
+    implementation("io.grpc:grpc-protobuf-lite:1.65.1")
+    implementation("io.grpc:grpc-stub:1.65.1")
+    implementation("com.google.protobuf:protobuf-javalite:3.25.3")
+    compileOnly("javax.annotation:javax.annotation-api:1.3.2")
+}
+
+protobuf {
+    protoc {
+        artifact = "com.google.protobuf:protoc:3.25.3"
+    }
+    plugins {
+        create("grpc") {
+            artifact = "io.grpc:protoc-gen-grpc-java:1.65.1"
+        }
+    }
+    generateProtoTasks {
+        all().configureEach {
+            builtins {
+                id("java") { option("lite") }
+            }
+            plugins {
+                id("grpc") { option("lite") }
+            }
+        }
+    }
 }

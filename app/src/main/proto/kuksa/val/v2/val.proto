@@ -1,0 +1,39 @@
+/********************************************************************************
+ * Copyright (c) Contributors to the Eclipse Foundation
+ *
+ * Wire-compatible KUKSA VAL v2 client subset used by this read-only demo.
+ * Service/method names and message field numbers match Eclipse KUKSA VAL v2.
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+syntax = "proto3";
+package kuksa.val.v2;
+
+import "kuksa/val/v2/types.proto";
+
+option java_package = "org.eclipse.kuksa.val.v2";
+option java_multiple_files = true;
+option java_outer_classname = "KuksaValProto";
+
+service VAL {
+  // Returns the current datapoint for one VSS signal.
+  rpc GetValue(GetValueRequest) returns (GetValueResponse);
+
+  // Lightweight connectivity check used before starting the polling loop.
+  rpc GetServerInfo(GetServerInfoRequest) returns (GetServerInfoResponse);
+}
+
+message GetValueRequest {
+  SignalID signal_id = 1;
+}
+
+message GetValueResponse {
+  Datapoint data_point = 1;
+}
+
+message GetServerInfoRequest {}
+
+message GetServerInfoResponse {
+  string name = 1;
+  string version = 2;
+  string commit_hash = 3;
+}

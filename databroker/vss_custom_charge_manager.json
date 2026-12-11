@@ -1,0 +1,86 @@
+{
+  "Vehicle": {
+    "type": "branch",
+    "description": "Root vehicle branch.",
+    "children": {
+      "ChargeManager": {
+        "type": "branch",
+        "description": "Custom signals for the EV Charger Manager app. They cover what standard VSS does not: the charging state as the app shows it, a repeating schedule with weekdays, and the values of the current charging session.",
+        "children": {
+          "State": {
+            "type": "sensor",
+            "datatype": "string",
+            "allowed": [
+              "IDLE",
+              "CHARGING",
+              "COMPLETED",
+              "INTERRUPTED"
+            ],
+            "description": "Charging state as the app presents it. COMPLETED: the charge limit was reached. INTERRUPTED: charging stopped before the limit was reached."
+          },
+          "Schedule": {
+            "type": "branch",
+            "description": "Repeating scheduled charging.",
+            "children": {
+              "Enabled": {
+                "type": "actuator",
+                "datatype": "boolean",
+                "description": "True when scheduled charging is switched on."
+              },
+              "StartTime": {
+                "type": "actuator",
+                "datatype": "string",
+                "description": "Local time of day when charging starts, formatted HH:mm (24 hour), e.g. 23:00."
+              },
+              "Days": {
+                "type": "actuator",
+                "datatype": "string[]",
+                "allowed": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ],
+                "description": "Weekdays on which the schedule is active."
+              }
+            }
+          },
+          "Session": {
+            "type": "branch",
+            "description": "Values of the current or most recent charging session.",
+            "children": {
+              "StartedAt": {
+                "type": "sensor",
+                "datatype": "string",
+                "description": "Start of the session, ISO 8601 in UTC. Empty when no session has started."
+              },
+              "Duration": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "s",
+                "description": "Duration of the session so far, or its final duration once it has ended."
+              },
+              "EnergyAdded": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kWh",
+                "min": 0.0,
+                "description": "Energy added to the battery during the session."
+              },
+              "AveragePower": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kW",
+                "min": 0.0,
+                "description": "Average charging power over the session."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

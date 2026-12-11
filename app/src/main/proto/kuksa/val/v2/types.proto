@@ -1,0 +1,63 @@
+/********************************************************************************
+ * Copyright (c) Contributors to the Eclipse Foundation
+ *
+ * Wire-compatible KUKSA VAL v2 client subset for the demo's scalar GetValue use.
+ * Field numbers and scalar types match the Eclipse KUKSA VAL v2 protocol.
+ * SPDX-License-Identifier: Apache-2.0
+ ********************************************************************************/
+syntax = "proto3";
+package kuksa.val.v2;
+
+import "google/protobuf/timestamp.proto";
+
+option java_package = "org.eclipse.kuksa.val.v2";
+option java_multiple_files = true;
+option java_outer_classname = "KuksaTypesProto";
+
+// A timestamped vehicle signal value returned by GetValue.
+message Datapoint {
+  google.protobuf.Timestamp timestamp = 1;
+  Value value = 2;
+}
+
+// KUKSA encodes the current signal value as a protobuf oneof.  Using generated
+// classes is important: the earlier demo incorrectly parsed this nested message
+// as a flat byte array and therefore failed on GetValueResponse.
+message Value {
+  oneof typed_value {
+    string string = 11;
+    bool bool = 12;
+    sint32 int32 = 13;
+    sint64 int64 = 14;
+    uint32 uint32 = 15;
+    uint64 uint64 = 16;
+    float float = 17;
+    double double = 18;
+    StringArray string_array = 21;
+    BoolArray bool_array = 22;
+    Int32Array int32_array = 23;
+    Int64Array int64_array = 24;
+    Uint32Array uint32_array = 25;
+    Uint64Array uint64_array = 26;
+    FloatArray float_array = 27;
+    DoubleArray double_array = 28;
+  }
+}
+
+// A signal can be addressed by runtime numeric ID or by its stable VSS path.
+message SignalID {
+  oneof signal {
+    int32 id = 1;
+    string path = 2;
+  }
+}
+
+// Array messages are included for wire completeness even though this demo reads scalars.
+message StringArray { repeated string values = 1; }
+message BoolArray { repeated bool values = 1; }
+message Int32Array { repeated sint32 values = 1; }
+message Int64Array { repeated sint64 values = 1; }
+message Uint32Array { repeated uint32 values = 1; }
+message Uint64Array { repeated uint64 values = 1; }
+message FloatArray { repeated float values = 1; }
+message DoubleArray { repeated double values = 1; }

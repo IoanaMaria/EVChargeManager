@@ -1,0 +1,27 @@
+services:
+  databroker:
+    image: ghcr.io/eclipse-kuksa/kuksa-databroker:0.7.1
+    container_name: kuksa-demo-databroker
+    command:
+      - --address
+      - 0.0.0.0
+      - --port
+      - "55555"
+      - --insecure
+      - --vss
+      - /data/vss_custom_charge_manager.json
+    volumes:
+      - ./databroker/demo-vss.json:/data/vss_custom_charge_manager.json:ro
+    ports:
+      - "55555:55555"
+    restart: unless-stopped
+
+  # Start only when needed: docker compose --profile tools run --rm cli
+  cli:
+    image: ghcr.io/eclipse-kuksa/kuksa-databroker-cli:0.7.1
+    profiles: ["tools"]
+    depends_on:
+      - databroker
+    command: ["--server", "http://databroker:55555"]
+    stdin_open: true
+    tty: true
