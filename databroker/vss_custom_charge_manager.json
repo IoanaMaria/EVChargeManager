@@ -1,8 +1,106 @@
 {
   "Vehicle": {
     "type": "branch",
-    "description": "Root vehicle branch.",
+    "description": "Root vehicle branch for the EV Charger Manager app.",
     "children": {
+      "Powertrain": {
+        "type": "branch",
+        "description": "Powertrain signals.",
+        "children": {
+          "TractionBattery": {
+            "type": "branch",
+            "description": "High voltage battery signals.",
+            "children": {
+              "StateOfCharge": {
+                "type": "branch",
+                "description": "Information on the state of charge of the vehicle's high voltage battery.",
+                "children": {
+                  "Current": {
+                    "type": "sensor",
+                    "datatype": "float",
+                    "unit": "percent",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "description": "Current state of charge of the high voltage battery."
+                  }
+                }
+              },
+              "CurrentPower": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "W",
+                "description": "Current electrical power flowing in/out of the battery. Positive = flowing in (charging), negative = flowing out (driving)."
+              },
+              "Range": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "m",
+                "description": "Remaining range in meters using only battery."
+              },
+              "Charging": {
+                "type": "branch",
+                "description": "Properties related to charging of the high voltage battery.",
+                "children": {
+                  "IsCharging": {
+                    "type": "sensor",
+                    "datatype": "boolean",
+                    "description": "True if charging is ongoing, i.e. energy flows from the charger to the vehicle."
+                  },
+                  "IsChargingCableConnected": {
+                    "type": "sensor",
+                    "datatype": "boolean",
+                    "description": "Indicates whether a charging cable is physically connected to the vehicle."
+                  },
+                  "ChargeLimit": {
+                    "type": "actuator",
+                    "datatype": "uint8",
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "description": "Target charge limit (state of charge) for the battery."
+                  },
+                  "StartStopCharging": {
+                    "type": "actuator",
+                    "datatype": "string",
+                    "allowed": [
+                      "START",
+                      "STOP"
+                    ],
+                    "description": "Starts or stops the charging process."
+                  },
+                  "TimeToComplete": {
+                    "type": "sensor",
+                    "datatype": "uint32",
+                    "unit": "s",
+                    "description": "Time needed for the current charging process to reach ChargeLimit. 0 if complete or no process is active or planned."
+                  },
+                  "Timer": {
+                    "type": "branch",
+                    "description": "Properties related to timing of charging sessions.",
+                    "children": {
+                      "Mode": {
+                        "type": "actuator",
+                        "datatype": "string",
+                        "allowed": [
+                          "INACTIVE",
+                          "START_TIME",
+                          "END_TIME"
+                        ],
+                        "description": "INACTIVE: no timer, charging may start when connected. START_TIME: charging starts at Timer.Time. END_TIME: charging completes at ChargeLimit by Timer.Time."
+                      },
+                      "Time": {
+                        "type": "actuator",
+                        "datatype": "string",
+                        "description": "Time for the next charging-related action, ISO 8601 in UTC. Has no significance if Timer.Mode is INACTIVE."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "ChargeManager": {
         "type": "branch",
         "description": "Custom signals for the EV Charger Manager app. They cover what standard VSS does not: the charging state as the app shows it, a repeating schedule with weekdays, and the values of the current charging session.",

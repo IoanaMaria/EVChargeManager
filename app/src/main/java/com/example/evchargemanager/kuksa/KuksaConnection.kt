@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
 
 /** Where the databroker is. 10.0.2.2 is how the Android emulator reaches your computer. */
 data class KuksaConfig(
@@ -41,6 +42,14 @@ class KuksaConnection(private val config: KuksaConfig = KuksaConfig()) {
             throw e   // a cancelled coroutine is not a connection failure
         } catch (e: Exception) {
             KuksaConnectionState.Failed(e.message ?: "Could not connect")
+        }
+    }
+
+    /** Keeps trying until the databroker answers. */
+    suspend fun connectWithRetry(retryDelayMs: Long = 3_000) {
+        while (state.value !is KuksaConnectionState.Connected) {
+            connect()
+            if (state.value !is KuksaConnectionState.Connected) delay(retryDelayMs)
         }
     }
 

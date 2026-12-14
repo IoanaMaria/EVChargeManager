@@ -12,6 +12,13 @@ import com.example.evchargemanager.ui.theme.EVChargeManagerTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import android.util.Log
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.example.evchargemanager.kuksa.VssPaths
+import com.example.evchargemanager.kuksa.KuksaEnergySource
 
 class MainActivity : ComponentActivity() {
 
@@ -25,7 +32,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestCarPermissions()
-
+    /*
+        lifecycleScope.launch {
+            val connection = (application as EvChargeApplication).container.kuksaConnection
+            connection.connect()
+            KuksaEnergySource(connection).readings().collect {
+                Log.d("KuksaTest", it.toString())
+            }
+        }
+*/
         setContent {
             val base = LocalDensity.current
             // Scales every dp and sp in the app by 1.3, without touching the system density

@@ -11,7 +11,7 @@ services:
       - --vss
       - /data/vss_custom_charge_manager.json
     volumes:
-      - ./databroker/demo-vss.json:/data/vss_custom_charge_manager.json:ro
+      - ./vss_custom_charge_manager.json:/data/vss_custom_charge_manager.json:ro
     ports:
       - "55555:55555"
     restart: unless-stopped

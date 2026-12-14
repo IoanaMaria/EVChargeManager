@@ -10,7 +10,12 @@ import com.example.evchargemanager.domain.repository.VehicleEnergyRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import com.example.evchargemanager.kuksa.KuksaConnection
+import kotlinx.coroutines.launch
+import com.example.evchargemanager.kuksa.KuksaEnergySource
+import com.example.evchargemanager.data.repository.KuksaVehicleEnergyRepository
 
+enum class DataSource { Fake, Car, Kuksa }
 class AppContainer(context: Context) {
 
     private val appContext = context.applicationContext ?: context
@@ -27,15 +32,21 @@ class AppContainer(context: Context) {
         }
     }
 
-    private val useFakeData = true   // set to false for the real car
+    /** The one line to change when you want another data source. */
+    private val dataSource = DataSource.Kuksa
+
+    val kuksaConnection: KuksaConnection by lazy { KuksaConnection() }
 
     val vehicleEnergyRepository: VehicleEnergyRepository by lazy {
-        if (useFakeData) {
-            FakeVehicleEnergyRepository()
-        } else {
-            carConnection
+        when (dataSource) {
+            DataSource.Fake -> FakeVehicleEnergyRepository()
+            DataSource.Car -> carConnection
                 ?.let { CarVehicleEnergyRepository(CarEnergySource(it), appScope) }
                 ?: FakeVehicleEnergyRepository()
+            DataSource.Kuksa -> {
+                appScope.launch { kuksaConnection.connectWithRetry() }
+                KuksaVehicleEnergyRepository(KuksaEnergySource(kuksaConnection), appScope)
+            }
         }
     }
 }
