@@ -14,11 +14,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import android.util.Log
 import androidx.lifecycle.lifecycleScope
+import com.example.evchargemanager.kuksa.KuksaConnectionState
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.example.evchargemanager.kuksa.VssPaths
 import com.example.evchargemanager.kuksa.KuksaEnergySource
+import com.example.evchargemanager.kuksa.dto.KuksaWriteValue
+import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
 
@@ -39,6 +42,19 @@ class MainActivity : ComponentActivity() {
             KuksaEnergySource(connection).readings().collect {
                 Log.d("KuksaTest", it.toString())
             }
+        }
+        /*
+*/
+        lifecycleScope.launch(Dispatchers.IO) {
+            val connection = (application as EvChargeApplication).container.kuksaConnection
+            connection.state.first { it is KuksaConnectionState.Connected }
+            val client = connection.client
+            val limit = VssPaths.CHARGE_LIMIT
+
+            Log.d("KuksaTest", "getValues: ${client.getValues(listOf(limit, VssPaths.CURRENT_POWER))}")
+            Log.d("KuksaTest", "actuate:   ${runCatching { client.actuate(limit, KuksaWriteValue.Uint32(70)) }}")
+            Log.d("KuksaTest", "publish:   ${runCatching { client.publishValue(limit, KuksaWriteValue.Uint32(70)) }}")
+            Log.d("KuksaTest", "after:     ${client.getValues(listOf(limit))}")
         }
 */
         setContent {

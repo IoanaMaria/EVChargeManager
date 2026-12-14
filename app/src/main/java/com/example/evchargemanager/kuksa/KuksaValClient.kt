@@ -18,6 +18,14 @@ import org.eclipse.kuksa.`val`.v2.VALGrpc
 import org.eclipse.kuksa.`val`.v2.Value
 import java.util.concurrent.TimeUnit
 import com.example.evchargemanager.kuksa.dto.KuksaValue
+import com.example.evchargemanager.kuksa.dto.KuksaWriteValue
+import com.google.protobuf.Timestamp
+import org.eclipse.kuksa.`val`.v2.ActuateRequest
+import org.eclipse.kuksa.`val`.v2.Datapoint
+import org.eclipse.kuksa.`val`.v2.GetValuesRequest
+import org.eclipse.kuksa.`val`.v2.PublishValueRequest
+import org.eclipse.kuksa.`val`.v2.StringArray
+import java.time.Instant
 
 /**
  * Small synchronous VAL v2 client. All calls are made from Dispatchers.IO by the ViewModel.
@@ -76,6 +84,65 @@ class KuksaValClient {
         } catch (error: Exception) {
             throw IllegalStateException("$path: ${readableGrpcError(error)}", error)
         }
+    }
+
+    /** Reads many signals in one call. The result has the same order as [paths]. */
+    fun getValues(paths: List<String>): List<KuksaValue> {
+        val activeStub = checkNotNull(stub) { "KUKSA VAL client is not connected" }
+        val request = GetValuesRequest.newBuilder()
+            .addAllSignalIds(paths.map { SignalID.newBuilder().setPath(it).build() })
+            .build()
+        return try {
+            activeStub.withDeadlineAfter(2, TimeUnit.SECONDS)
+                .getValues(request)
+                .dataPointsList
+                .map { if (it.hasValue()) decodeValue(it.value) else KuksaValue.NotAvailable }
+        } catch (error: Exception) {
+            throw IllegalStateException(readableGrpcError(error), error)
+        }
+    }
+
+    /** Asks the databroker to actuate. A provider has to own the signal, or this fails with UNAVAILABLE. */
+    fun actuate(path: String, value: KuksaWriteValue) {
+        val activeStub = checkNotNull(stub) { "KUKSA VAL client is not connected" }
+        val request = ActuateRequest.newBuilder()
+            .setSignalId(SignalID.newBuilder().setPath(path))
+            .setValue(value.toProto())
+            .build()
+        try {
+            activeStub.withDeadlineAfter(2, TimeUnit.SECONDS).actuate(request)
+        } catch (error: Exception) {
+            throw IllegalStateException("$path: ${readableGrpcError(error)}", error)
+        }
+    }
+
+    /** Sets the current value of a signal directly. */
+    fun publishValue(path: String, value: KuksaWriteValue) {
+        val activeStub = checkNotNull(stub) { "KUKSA VAL client is not connected" }
+        val now = Instant.now()
+        val datapoint = Datapoint.newBuilder()
+            .setTimestamp(Timestamp.newBuilder().setSeconds(now.epochSecond).setNanos(now.nano))
+            .setValue(value.toProto())
+            .build()
+        val request = PublishValueRequest.newBuilder()
+            .setSignalId(SignalID.newBuilder().setPath(path))
+            .setDataPoint(datapoint)
+            .build()
+        try {
+            activeStub.withDeadlineAfter(2, TimeUnit.SECONDS).publishValue(request)
+        } catch (error: Exception) {
+            throw IllegalStateException("$path: ${readableGrpcError(error)}", error)
+        }
+    }
+
+    private fun KuksaWriteValue.toProto(): Value = when (this) {
+        is KuksaWriteValue.Uint32 -> Value.newBuilder().setUint32(value).build()
+        is KuksaWriteValue.Text -> Value.newBuilder().setString(value).build()
+        is KuksaWriteValue.BooleanValue -> Value.newBuilder().setBool(value).build()
+        is KuksaWriteValue.FloatValue -> Value.newBuilder().setFloat(value).build()
+        is KuksaWriteValue.TextList -> Value.newBuilder()
+            .setStringArray(StringArray.newBuilder().addAllValues(value))
+            .build()
     }
 
     /** Uses the generated oneof discriminator; no field-number parsing is done by app code. */

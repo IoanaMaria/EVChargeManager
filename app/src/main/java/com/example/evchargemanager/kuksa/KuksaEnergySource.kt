@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import com.example.evchargemanager.kuksa.dto.KuksaWriteValue
+import kotlinx.coroutines.withContext
 
 private const val TAG = "KuksaEnergySource"
 
@@ -53,6 +55,16 @@ class KuksaEnergySource(
         } catch (e: Exception) {
             Log.w(TAG, "Could not read $path: ${e.message}")
             null
+        }
+    }
+
+    suspend fun publish(path: String, value: KuksaWriteValue): Boolean = withContext(Dispatchers.IO) {
+        try {
+            connection.client.publishValue(path, value)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not write $path: ${e.message}")
+            false
         }
     }
 }

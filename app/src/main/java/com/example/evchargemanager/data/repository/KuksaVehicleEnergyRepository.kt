@@ -7,6 +7,8 @@ import com.example.evchargemanager.domain.model.ChargeSchedule
 import com.example.evchargemanager.domain.model.ChargingStatus
 import com.example.evchargemanager.domain.repository.VehicleEnergyRepository
 import com.example.evchargemanager.kuksa.KuksaEnergySource
+import com.example.evchargemanager.kuksa.VssPaths
+import com.example.evchargemanager.kuksa.dto.KuksaWriteValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,7 @@ private const val DEFAULT_CHARGE_LIMIT = 80
 
 /** VehicleEnergyRepository backed by the KUKSA databroker. [scope] must live as long as the app. */
 class KuksaVehicleEnergyRepository(
-    source: KuksaEnergySource,
+    private val source: KuksaEnergySource,
     scope: CoroutineScope
 ) : VehicleEnergyRepository {
 
@@ -46,19 +48,32 @@ class KuksaVehicleEnergyRepository(
 
     override val chargeSchedule: Flow<ChargeSchedule> = schedule.asStateFlow()
 
-    override suspend fun setChargeLimit(limit: Int) {
-        Log.w(TAG, "Writing the charge limit to KUKSA is not implemented yet (step 7)")
-    }
-
     override suspend fun setChargeSchedule(schedule: ChargeSchedule) {
         this.schedule.value = schedule
     }
 
+    override suspend fun setChargeLimit(limit: Int) {
+        val ok = source.publish(VssPaths.CHARGE_LIMIT, KuksaWriteValue.Uint32(limit.coerceIn(0, 100)))
+        if (!ok) Log.w(TAG, "The databroker did not accept charge limit $limit")
+    }
+
     override suspend fun startCharging() {
-        Log.w(TAG, "Start charging through KUKSA is not implemented yet (step 7)")
+        source.publish(VssPaths.START_STOP, KuksaWriteValue.Text("START"))
+        simulateVehicle(charging = true)
     }
 
     override suspend fun stopCharging() {
-        Log.w(TAG, "Stop charging through KUKSA is not implemented yet (step 7)")
+        source.publish(VssPaths.START_STOP, KuksaWriteValue.Text("STOP"))
+        simulateVehicle(charging = false)
+    }
+
+    /**
+     * DEMO ONLY. A real vehicle (a provider) would react to START/STOP and report
+     * the new state. Nothing does that here, so the app plays the vehicle's role.
+     * Delete this when a provider exists, and use actuate() instead of publish().
+     */
+    private suspend fun simulateVehicle(charging: Boolean) {
+        source.publish(VssPaths.IS_CHARGING, KuksaWriteValue.BooleanValue(charging))
+        source.publish(VssPaths.STATE, KuksaWriteValue.Text(if (charging) "CHARGING" else "IDLE"))
     }
 }
