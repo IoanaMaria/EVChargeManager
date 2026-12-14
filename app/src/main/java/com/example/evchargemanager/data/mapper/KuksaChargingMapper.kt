@@ -3,9 +3,7 @@ package com.example.evchargemanager.data.mapper
 import com.example.evchargemanager.domain.model.ChargingState
 import com.example.evchargemanager.domain.model.ChargingStatus
 import com.example.evchargemanager.kuksa.dto.KuksaChargingReading
-import java.time.Instant
 import java.time.LocalTime
-import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -43,19 +41,13 @@ fun KuksaChargingReading.toChargingStatus(): ChargingStatus {
         batteryPercent = (stateOfChargePercent ?: 0.0).toFloat().coerceIn(0f, 100f),
         // Positive power means charging; anything else is shown as 0.
         powerKw = if (charging) (powerW ?: 0.0).coerceAtLeast(0.0) / WATTS_PER_KILOWATT else 0.0,
-        energyAddedKwh = sessionEnergyKwh ?: 0.0,
+        energyAddedKwh = 0.0,
         timeRemaining = timeRemaining,
         estimatedRangeKm = ((rangeMeters ?: 0.0) / METERS_PER_KILOMETER).roundToInt(),
-        sessionStart = sessionStartedAt.toLocalTimeOrNull(),
-        sessionDuration = sessionDurationSeconds?.toLong()?.seconds ?: Duration.ZERO,
-        averagePowerKw = sessionAveragePowerKw ?: 0.0
+        sessionStart = null,
+        sessionDuration = Duration.ZERO,
+        averagePowerKw = 0.0
     )
-}
-
-/** KUKSA sends the session start as ISO 8601 in UTC; the screen shows local time. */
-private fun String?.toLocalTimeOrNull(): LocalTime? {
-    if (isNullOrBlank()) return null
-    return runCatching { Instant.parse(this).atZone(ZoneId.systemDefault()).toLocalTime() }.getOrNull()
 }
 
 /** The charge limit arrives as a number; the app works with whole percents. */

@@ -9,16 +9,11 @@ data class KuksaChargingReading(
     val cableConnected: Boolean?,
     val chargeLimitPercent: Double?,
     val timeToCompleteSeconds: Double?,
-    val state: String?,                    // IDLE / CHARGING / COMPLETED / INTERRUPTED
-    val sessionStartedAt: String?,         // ISO 8601, UTC
-    val sessionDurationSeconds: Double?,
-    val sessionEnergyKwh: Double?,
-    val sessionAveragePowerKw: Double?
+    val state: String?                    // IDLE / CHARGING / COMPLETED / INTERRUPTED
 ) {
     val hasData: Boolean
         get() = listOf(
-            stateOfChargePercent, powerW, rangeMeters, chargeLimitPercent, timeToCompleteSeconds,
-            sessionDurationSeconds, sessionEnergyKwh, sessionAveragePowerKw
+            stateOfChargePercent, powerW, rangeMeters, chargeLimitPercent, timeToCompleteSeconds
         ).any { it != null } ||
-                isCharging != null || cableConnected != null || state != null || sessionStartedAt != null
+                isCharging != null || cableConnected != null || state != null
 }

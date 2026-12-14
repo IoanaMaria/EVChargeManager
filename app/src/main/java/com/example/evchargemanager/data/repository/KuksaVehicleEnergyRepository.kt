@@ -18,6 +18,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import com.example.evchargemanager.data.mapper.toChargeSchedule
 import java.time.format.DateTimeFormatter
+import com.example.evchargemanager.data.cache.PowerSessionTracker
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flow
 
 private const val TAG = "KuksaVehicleEnergyRepo"
 private const val DEFAULT_CHARGE_LIMIT = 80
@@ -40,10 +44,34 @@ class KuksaVehicleEnergyRepository(
 
     // Readings without any value (not connected yet, or nothing set) are skipped,
     // so the screen keeps showing its initial state.
+    /*
     override val chargingStatus: Flow<ChargingStatus> = readings
         .filter { it.hasData }
         .map { it.toChargingStatus() }
+        .distinctUntilChanged()*/
+
+    private val sessionTracker = PowerSessionTracker()
+
+    // One shared flow, so the tracker is updated by a single collector. The ticker makes the
+// duration and the energy move every second, even when no signal changes.
+    private val status: Flow<ChargingStatus> = combine(
+        readings.filter { it.hasData },
+        ticker(1_000)
+    ) { reading, _ -> reading }
+        .map { reading ->
+            val base = reading.toChargingStatus()
+            val session = sessionTracker.update(base.state, base.powerKw)
+            base.copy(
+                energyAddedKwh = session.energyAddedKwh,
+                sessionStart = session.startedAt,
+                sessionDuration = session.duration,
+                averagePowerKw = session.averagePowerKw
+            )
+        }
         .distinctUntilChanged()
+        .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+
+    override val chargingStatus: Flow<ChargingStatus> = status
 
     override val chargeLimit: Flow<Int> = readings
         .map { it.chargeLimitPercent.toChargeLimit(default = DEFAULT_CHARGE_LIMIT) }
@@ -89,5 +117,12 @@ class KuksaVehicleEnergyRepository(
     private suspend fun simulateVehicle(charging: Boolean) {
         source.publish(VssPaths.IS_CHARGING, KuksaWriteValue.BooleanValue(charging))
         source.publish(VssPaths.STATE, KuksaWriteValue.Text(if (charging) "CHARGING" else "IDLE"))
+    }
+}
+
+private fun ticker(intervalMs: Long): Flow<Unit> = flow {
+    while (true) {
+        emit(Unit)
+        delay(intervalMs)
     }
 }

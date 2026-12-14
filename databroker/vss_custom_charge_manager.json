@@ -145,37 +145,6 @@
                 "description": "Weekdays on which the schedule is active."
               }
             }
-          },
-          "Session": {
-            "type": "branch",
-            "description": "Values of the current or most recent charging session.",
-            "children": {
-              "StartedAt": {
-                "type": "sensor",
-                "datatype": "string",
-                "description": "Start of the session, ISO 8601 in UTC. Empty when no session has started."
-              },
-              "Duration": {
-                "type": "sensor",
-                "datatype": "uint32",
-                "unit": "s",
-                "description": "Duration of the session so far, or its final duration once it has ended."
-              },
-              "EnergyAdded": {
-                "type": "sensor",
-                "datatype": "float",
-                "unit": "kWh",
-                "min": 0.0,
-                "description": "Energy added to the battery during the session."
-              },
-              "AveragePower": {
-                "type": "sensor",
-                "datatype": "float",
-                "unit": "kW",
-                "min": 0.0,
-                "description": "Average charging power over the session."
-              }
-            }
           }
         }
       }

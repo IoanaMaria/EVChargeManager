@@ -38,11 +38,7 @@ class KuksaEnergySource(
         cableConnected = read(VssPaths.CABLE_CONNECTED).asBoolean(),
         chargeLimitPercent = read(VssPaths.CHARGE_LIMIT).asDouble(),
         timeToCompleteSeconds = read(VssPaths.TIME_TO_COMPLETE).asDouble(),
-        state = read(VssPaths.STATE).asText(),
-        sessionStartedAt = read(VssPaths.SESSION_STARTED_AT).asText(),
-        sessionDurationSeconds = read(VssPaths.SESSION_DURATION).asDouble(),
-        sessionEnergyKwh = read(VssPaths.SESSION_ENERGY_ADDED).asDouble(),
-        sessionAveragePowerKw = read(VssPaths.SESSION_AVERAGE_POWER).asDouble()
+        state = read(VssPaths.STATE).asText()
     )
 
     /** One signal, or null when it can't be read (not connected, no value, error). */
