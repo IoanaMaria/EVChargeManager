@@ -67,6 +67,47 @@ class KuksaEnergySource(
             false
         }
     }
+
+    /** One call: Enabled, StartTime, Days, CableConnected, IsCharging, State (in this order). */
+    suspend fun readScheduleRunnerSignals(): List<KuksaValue>? = withContext(Dispatchers.IO) {
+        if (connection.state.value !is KuksaConnectionState.Connected) return@withContext null
+        try {
+            connection.client.getValues(
+                listOf(
+                    VssPaths.SCHEDULE_ENABLED,
+                    VssPaths.SCHEDULE_START_TIME,
+                    VssPaths.SCHEDULE_DAYS,
+                    VssPaths.CABLE_CONNECTED,
+                    VssPaths.IS_CHARGING,
+                    VssPaths.STATE
+                )
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the schedule runner signals: ${e.message}")
+            null
+        }
+    }
+
+    /** Reads the three schedule signals in one call: Enabled, StartTime, Days (in this order). */
+    private suspend fun readScheduleSignals(): List<KuksaValue>? = withContext(Dispatchers.IO) {
+        if (connection.state.value !is KuksaConnectionState.Connected) return@withContext null
+        try {
+            connection.client.getValues(
+                listOf(VssPaths.SCHEDULE_ENABLED, VssPaths.SCHEDULE_START_TIME, VssPaths.SCHEDULE_DAYS)
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the schedule: ${e.message}")
+            null
+        }
+    }
+
+    /** Emits the schedule signals whenever they change. Nothing is emitted while the databroker can't be read. */
+    fun scheduleSignals(intervalMs: Long = 1_000): Flow<List<KuksaValue>> = flow {
+        while (true) {
+            readScheduleSignals()?.let { emit(it) }
+            delay(intervalMs)
+        }
+    }.distinctUntilChanged()
 }
 
 private fun KuksaValue?.asDouble(): Double? = (this as? KuksaValue.NumberValue)?.value

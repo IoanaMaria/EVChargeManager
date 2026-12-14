@@ -12,16 +12,6 @@ import com.example.evchargemanager.ui.theme.EVChargeManagerTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
-import android.util.Log
-import androidx.lifecycle.lifecycleScope
-import com.example.evchargemanager.kuksa.KuksaConnectionState
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import com.example.evchargemanager.kuksa.VssPaths
-import com.example.evchargemanager.kuksa.KuksaEnergySource
-import com.example.evchargemanager.kuksa.dto.KuksaWriteValue
-import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
 

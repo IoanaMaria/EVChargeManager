@@ -9,6 +9,9 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
+import com.example.evchargemanager.domain.model.ChargeSchedule
+import com.example.evchargemanager.kuksa.dto.KuksaValue
+import java.time.DayOfWeek
 
 // KUKSA units to app units.
 private const val WATTS_PER_KILOWATT = 1_000.0
@@ -58,3 +61,20 @@ private fun String?.toLocalTimeOrNull(): LocalTime? {
 /** The charge limit arrives as a number; the app works with whole percents. */
 fun Double?.toChargeLimit(default: Int): Int =
     this?.roundToInt()?.coerceIn(0, 100) ?: default
+
+/** Order of [this]: Enabled, StartTime, Days. Anything missing or invalid falls back to the default. */
+fun List<KuksaValue>.toChargeSchedule(): ChargeSchedule {
+    val default = ChargeSchedule.Default
+    val enabled = (getOrNull(0) as? KuksaValue.BooleanValue)?.value
+    val startTime = (getOrNull(1) as? KuksaValue.Text)?.value
+        ?.let { runCatching { LocalTime.parse(it) }.getOrNull() }
+    val days = (getOrNull(2) as? KuksaValue.TextList)?.value
+        ?.mapNotNull { runCatching { DayOfWeek.valueOf(it.uppercase()) }.getOrNull() }
+        ?.toSet()
+
+    return ChargeSchedule(
+        enabled = enabled ?: default.enabled,
+        startTime = startTime ?: default.startTime,
+        days = days ?: default.days
+    )
+}
