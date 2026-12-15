@@ -15,8 +15,6 @@ object VssPaths {
     const val CHARGE_LIMIT = "$CHARGING.ChargeLimit"
     const val START_STOP = "$CHARGING.StartStopCharging"
     const val TIME_TO_COMPLETE = "$CHARGING.TimeToComplete"
-    const val TIMER_MODE = "$CHARGING.Timer.Mode"
-    const val TIMER_TIME = "$CHARGING.Timer.Time"
 
     // Custom signals of this app
     const val STATE = "$APP.State"
@@ -24,9 +22,17 @@ object VssPaths {
     const val SCHEDULE_START_TIME = "$APP.Schedule.StartTime"
     const val SCHEDULE_DAYS = "$APP.Schedule.Days"
 
+    const val SESSION_STARTED_AT = "$APP.Session.StartedAt"
+
+    const val SESSION_DURATION = "$APP.Session.Duration"
+
+    const val SESSION_ENERGY_ADDED = "$APP.Session.EnergyAdded"
+
+    const val SESSION_AVERAGE_POWER = "$APP.Session.AveragePower"
+
     val all = listOf(
         STATE_OF_CHARGE, CURRENT_POWER, RANGE, IS_CHARGING, CABLE_CONNECTED, CHARGE_LIMIT,
-        START_STOP, TIME_TO_COMPLETE, TIMER_MODE, TIMER_TIME,
-        STATE, SCHEDULE_ENABLED, SCHEDULE_START_TIME, SCHEDULE_DAYS
+        START_STOP, TIME_TO_COMPLETE, STATE, SCHEDULE_ENABLED, SCHEDULE_START_TIME, SCHEDULE_DAYS,
+        SESSION_STARTED_AT, SESSION_DURATION, SESSION_ENERGY_ADDED, SESSION_AVERAGE_POWER
     )
 }

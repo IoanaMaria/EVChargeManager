@@ -73,27 +73,6 @@
                     "datatype": "uint32",
                     "unit": "s",
                     "description": "Time needed for the current charging process to reach ChargeLimit. 0 if complete or no process is active or planned."
-                  },
-                  "Timer": {
-                    "type": "branch",
-                    "description": "Properties related to timing of charging sessions.",
-                    "children": {
-                      "Mode": {
-                        "type": "actuator",
-                        "datatype": "string",
-                        "allowed": [
-                          "INACTIVE",
-                          "START_TIME",
-                          "END_TIME"
-                        ],
-                        "description": "INACTIVE: no timer, charging may start when connected. START_TIME: charging starts at Timer.Time. END_TIME: charging completes at ChargeLimit by Timer.Time."
-                      },
-                      "Time": {
-                        "type": "actuator",
-                        "datatype": "string",
-                        "description": "Time for the next charging-related action, ISO 8601 in UTC. Has no significance if Timer.Mode is INACTIVE."
-                      }
-                    }
                   }
                 }
               }
@@ -145,7 +124,38 @@
                 "description": "Weekdays on which the schedule is active."
               }
             }
-          }
+          },
+          "Session": {
+            "type": "branch",
+            "description": "Values of the current or most recent charging session.",
+            "children": {
+              "StartedAt": {
+                "type": "sensor",
+                "datatype": "string",
+                "description": "Start of the session, ISO 8601 in UTC. Empty when no session has started."
+              },
+              "Duration": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "s",
+                "description": "Duration of the session so far, or its final duration once it has ended."
+              },
+              "EnergyAdded": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kWh",
+                "min": 0.0,
+                "description": "Energy added to the battery during the session."
+              },
+              "AveragePower": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kW",
+                "min": 0.0,
+                "description": "Average charging power over the session."
+              }
+            }
+		  }
         }
       }
     }

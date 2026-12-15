@@ -14,7 +14,7 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Not thread-safe: call it from one coroutine only.
  */
-class PowerSessionTracker(private val now: () -> Instant = { Instant.now() }) {
+class KuksaPowerSessionTracker(private val now: () -> Instant = { Instant.now() }) {
 
     private var startInstant: Instant? = null
     private var lastUpdate: Instant? = null
@@ -35,7 +35,9 @@ class PowerSessionTracker(private val now: () -> Instant = { Instant.now() }) {
             startInstant = current
             lastUpdate = current
             energyKwh = 0.0
-            info = ChargeSessionInfo(startedAt = current.atZone(ZoneId.systemDefault()).toLocalTime())
+            info = ChargeSessionInfo(startedAt = current.atZone(ZoneId.systemDefault()).toLocalTime(),
+                startedAtInstant = current
+            )
         }
 
         val previous = lastUpdate ?: current

@@ -18,14 +18,22 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import com.example.evchargemanager.data.mapper.toChargeSchedule
 import java.time.format.DateTimeFormatter
-import com.example.evchargemanager.data.cache.PowerSessionTracker
+import com.example.evchargemanager.data.cache.KuksaPowerSessionTracker
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import com.example.evchargemanager.domain.model.ChargingState
+import com.example.evchargemanager.data.cache.ChargeSessionInfo
+import java.time.temporal.ChronoUnit
 
 private const val TAG = "KuksaVehicleEnergyRepo"
 private const val DEFAULT_CHARGE_LIMIT = 80
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+private const val SESSION_PUBLISH_INTERVAL_MS = 5_000L
+
+private data class Snapshot(val status: ChargingStatus, val session: ChargeSessionInfo)
 
 /** VehicleEnergyRepository backed by the KUKSA databroker. [scope] must live as long as the app. */
 class KuksaVehicleEnergyRepository(
@@ -50,28 +58,55 @@ class KuksaVehicleEnergyRepository(
         .map { it.toChargingStatus() }
         .distinctUntilChanged()*/
 
-    private val sessionTracker = PowerSessionTracker()
+    private val sessionTracker = KuksaPowerSessionTracker()
 
-    // One shared flow, so the tracker is updated by a single collector. The ticker makes the
-// duration and the energy move every second, even when no signal changes.
-    private val status: Flow<ChargingStatus> = combine(
+    // The screen's status and the session values travel together, so the tracker runs once.
+    private val snapshots: Flow<Snapshot> = combine(
         readings.filter { it.hasData },
         ticker(1_000)
     ) { reading, _ -> reading }
         .map { reading ->
             val base = reading.toChargingStatus()
             val session = sessionTracker.update(base.state, base.powerKw)
-            base.copy(
-                energyAddedKwh = session.energyAddedKwh,
-                sessionStart = session.startedAt,
-                sessionDuration = session.duration,
-                averagePowerKw = session.averagePowerKw
+            Snapshot(
+                status = base.copy(
+                    energyAddedKwh = session.energyAddedKwh,
+                    sessionStart = session.startedAt,
+                    sessionDuration = session.duration,
+                    averagePowerKw = session.averagePowerKw
+                ),
+                session = session
             )
         }
         .distinctUntilChanged()
         .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
-    override val chargingStatus: Flow<ChargingStatus> = status
+    override val chargingStatus: Flow<ChargingStatus> = snapshots
+        .map { it.status }
+        .distinctUntilChanged()
+
+    init {
+        // Publishes the session to the databroker: when charging starts, every 5 seconds while
+        // charging, and once more when it ends. The screen doesn't wait for this.
+        scope.launch {
+            var wasCharging = false
+            var lastPublishMs = 0L
+            snapshots.collect { snapshot ->
+                val charging = snapshot.status.state == ChargingState.Charging
+                val nowMs = System.currentTimeMillis()
+                val due = if (charging) {
+                    !wasCharging || nowMs - lastPublishMs >= SESSION_PUBLISH_INTERVAL_MS
+                } else {
+                    wasCharging
+                }
+                wasCharging = charging
+                if (due) {
+                    lastPublishMs = nowMs
+                    publishSession(snapshot.session)
+                }
+            }
+        }
+    }
 
     override val chargeLimit: Flow<Int> = readings
         .map { it.chargeLimitPercent.toChargeLimit(default = DEFAULT_CHARGE_LIMIT) }
@@ -117,6 +152,17 @@ class KuksaVehicleEnergyRepository(
     private suspend fun simulateVehicle(charging: Boolean) {
         source.publish(VssPaths.IS_CHARGING, KuksaWriteValue.BooleanValue(charging))
         source.publish(VssPaths.STATE, KuksaWriteValue.Text(if (charging) "CHARGING" else "IDLE"))
+    }
+
+    private suspend fun publishSession(session: ChargeSessionInfo) {
+        val startedAt = session.startedAtInstant ?: return
+        source.publish(
+            VssPaths.SESSION_STARTED_AT,
+            KuksaWriteValue.Text(startedAt.truncatedTo(ChronoUnit.SECONDS).toString())
+        )
+        source.publish(VssPaths.SESSION_DURATION, KuksaWriteValue.Uint32(session.duration.inWholeSeconds.toInt()))
+        source.publish(VssPaths.SESSION_ENERGY_ADDED, KuksaWriteValue.FloatValue(session.energyAddedKwh.toFloat()))
+        source.publish(VssPaths.SESSION_AVERAGE_POWER, KuksaWriteValue.FloatValue(session.averagePowerKw.toFloat()))
     }
 }
 
