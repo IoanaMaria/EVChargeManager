@@ -6,14 +6,12 @@ import com.example.evchargemanager.kuksa.dto.KuksaChargingReading
 import java.time.LocalTime
 import kotlin.math.roundToInt
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.seconds
 import com.example.evchargemanager.domain.model.ChargeSchedule
 import com.example.evchargemanager.kuksa.dto.KuksaValue
 import java.time.DayOfWeek
 
 // KUKSA units to app units.
 private const val WATTS_PER_KILOWATT = 1_000.0
-private const val METERS_PER_KILOMETER = 1_000.0
 
 private fun String?.toChargingStateOrNull(): ChargingState? = when (this?.uppercase()) {
     "IDLE" -> ChargingState.Idle
@@ -28,22 +26,25 @@ fun KuksaChargingReading.toChargingStatus(): ChargingStatus {
     val chargingState = state.toChargingStateOrNull()
         ?: if (isCharging == true) ChargingState.Charging else ChargingState.Idle
     val charging = chargingState == ChargingState.Charging
-
-    val seconds = timeToCompleteSeconds
-    val timeRemaining = if (charging && seconds != null && seconds > 0) {
-        seconds.toLong().seconds
-    } else {
-        null
-    }
+    val powerKw = if (charging) (powerW ?: 0.0).coerceAtLeast(0.0) / WATTS_PER_KILOWATT else 0.0
 
     return ChargingStatus(
         state = chargingState,
-        batteryPercent = (stateOfChargePercent ?: 0.0).toFloat().coerceIn(0f, 100f),
-        // Positive power means charging; anything else is shown as 0.
-        powerKw = if (charging) (powerW ?: 0.0).coerceAtLeast(0.0) / WATTS_PER_KILOWATT else 0.0,
+        batteryPercent = KuksaBatteryCalculator.percent(currentEnergyKwh, netCapacityKwh),
+        powerKw = powerKw,
+        timeRemaining = if (charging) {
+            KuksaBatteryCalculator.timeToLimit(
+                energyKwh = currentEnergyKwh,
+                capacityKwh = netCapacityKwh,
+                limitPercent = chargeLimitPercent ?: DEFAULT_CHARGE_LIMIT_PERCENT.toDouble(),
+                powerKw = powerKw
+            )
+        } else {
+            null
+        },
+        estimatedRangeKm = KuksaBatteryCalculator.rangeKm(currentEnergyKwh, consumptionKwhPer100Km),
+        // The session values are worked out in the repository (KuksaPowerSessionTracker).
         energyAddedKwh = 0.0,
-        timeRemaining = timeRemaining,
-        estimatedRangeKm = ((rangeMeters ?: 0.0) / METERS_PER_KILOMETER).roundToInt(),
         sessionStart = null,
         sessionDuration = Duration.ZERO,
         averagePowerKw = 0.0

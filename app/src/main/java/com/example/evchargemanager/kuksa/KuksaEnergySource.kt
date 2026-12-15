@@ -31,13 +31,13 @@ class KuksaEnergySource(
         .flowOn(Dispatchers.IO)   // getValue is a blocking network call
 
     private fun readOnce(): KuksaChargingReading = KuksaChargingReading(
-        stateOfChargePercent = read(VssPaths.STATE_OF_CHARGE).asDouble(),
+        currentEnergyKwh = read(VssPaths.CURRENT_ENERGY).asDouble(),
+        netCapacityKwh = read(VssPaths.NET_CAPACITY).asDouble(),
+        consumptionKwhPer100Km = read(VssPaths.CONSUMPTION).asDouble(),
         powerW = read(VssPaths.CURRENT_POWER).asDouble(),
-        rangeMeters = read(VssPaths.RANGE).asDouble(),
         isCharging = read(VssPaths.IS_CHARGING).asBoolean(),
         cableConnected = read(VssPaths.CABLE_CONNECTED).asBoolean(),
         chargeLimitPercent = read(VssPaths.CHARGE_LIMIT).asDouble(),
-        timeToCompleteSeconds = read(VssPaths.TIME_TO_COMPLETE).asDouble(),
         state = read(VssPaths.STATE).asText()
     )
 
@@ -80,6 +80,25 @@ class KuksaEnergySource(
             )
         } catch (e: Exception) {
             Log.w(TAG, "Could not read the schedule runner signals: ${e.message}")
+            null
+        }
+    }
+
+    /** One call: State, CurrentPower, CurrentEnergy, NetCapacity, ChargeLimit (in this order). */
+    suspend fun readSimulatorSignals(): List<KuksaValue>? = withContext(Dispatchers.IO) {
+        if (connection.state.value !is KuksaConnectionState.Connected) return@withContext null
+        try {
+            connection.client.getValues(
+                listOf(
+                    VssPaths.STATE,
+                    VssPaths.CURRENT_POWER,
+                    VssPaths.CURRENT_ENERGY,
+                    VssPaths.NET_CAPACITY,
+                    VssPaths.CHARGE_LIMIT
+                )
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read the simulator signals: ${e.message}")
             null
         }
     }

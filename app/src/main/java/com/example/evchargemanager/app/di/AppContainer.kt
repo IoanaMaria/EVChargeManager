@@ -15,6 +15,7 @@ import kotlinx.coroutines.launch
 import com.example.evchargemanager.kuksa.KuksaEnergySource
 import com.example.evchargemanager.data.repository.KuksaVehicleEnergyRepository
 import com.example.evchargemanager.data.schedule.ChargeScheduleRunner
+import com.example.evchargemanager.data.simulation.KuksaBatterySimulator
 
 enum class DataSource { Fake, Car, Kuksa }
 class AppContainer(context: Context) {
@@ -44,15 +45,12 @@ class AppContainer(context: Context) {
             DataSource.Car -> carConnection
                 ?.let { CarVehicleEnergyRepository(CarEnergySource(it), appScope) }
                 ?: FakeVehicleEnergyRepository()
-            /*DataSource.Kuksa -> {
-                appScope.launch { kuksaConnection.connectWithRetry() }
-                KuksaVehicleEnergyRepository(KuksaEnergySource(kuksaConnection), appScope)
-            }*/
             DataSource.Kuksa -> {
                 appScope.launch { kuksaConnection.connectWithRetry() }
                 val source = KuksaEnergySource(kuksaConnection)
                 val repository = KuksaVehicleEnergyRepository(source, appScope)
                 ChargeScheduleRunner(source, repository, appScope).start()
+                KuksaBatterySimulator(source, appScope).start()
                 repository
             }
         }

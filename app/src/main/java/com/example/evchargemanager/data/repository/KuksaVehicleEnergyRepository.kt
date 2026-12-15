@@ -26,14 +26,19 @@ import kotlinx.coroutines.launch
 import com.example.evchargemanager.domain.model.ChargingState
 import com.example.evchargemanager.data.cache.ChargeSessionInfo
 import java.time.temporal.ChronoUnit
+import com.example.evchargemanager.data.mapper.DEFAULT_CHARGE_LIMIT_PERCENT
+import com.example.evchargemanager.data.mapper.KuksaBatteryOutputs
 
 private const val TAG = "KuksaVehicleEnergyRepo"
-private const val DEFAULT_CHARGE_LIMIT = 80
 private val TIME_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
 
 private const val SESSION_PUBLISH_INTERVAL_MS = 5_000L
 
-private data class Snapshot(val status: ChargingStatus, val session: ChargeSessionInfo)
+private data class Snapshot(
+    val status: ChargingStatus,
+    val session: ChargeSessionInfo,
+    val battery: KuksaBatteryOutputs
+)
 
 /** VehicleEnergyRepository backed by the KUKSA databroker. [scope] must live as long as the app. */
 class KuksaVehicleEnergyRepository(
@@ -48,15 +53,6 @@ class KuksaVehicleEnergyRepository(
     // The schedule lives in the databroker. One polling loop, shared like the readings.
     private val scheduleSignals = source.scheduleSignals()
         .shareIn(scope, SharingStarted.WhileSubscribed(5_000), replay = 1)
-
-
-    // Readings without any value (not connected yet, or nothing set) are skipped,
-    // so the screen keeps showing its initial state.
-    /*
-    override val chargingStatus: Flow<ChargingStatus> = readings
-        .filter { it.hasData }
-        .map { it.toChargingStatus() }
-        .distinctUntilChanged()*/
 
     private val sessionTracker = KuksaPowerSessionTracker()
 
@@ -75,7 +71,21 @@ class KuksaVehicleEnergyRepository(
                     sessionDuration = session.duration,
                     averagePowerKw = session.averagePowerKw
                 ),
-                session = session
+                session = session,
+                battery = KuksaBatteryOutputs(
+                    percent = if (reading.currentEnergyKwh != null && reading.netCapacityKwh != null) {
+                        base.batteryPercent
+                    } else {
+                        null
+                    },
+                    rangeMeters = if (reading.currentEnergyKwh != null && reading.consumptionKwhPer100Km != null) {
+                        base.estimatedRangeKm * 1_000
+                    } else {
+                        null
+                    },
+                    // 0 when nothing is charging, as the VSS description says
+                    timeToCompleteSeconds = (base.timeRemaining?.inWholeSeconds ?: 0L).toInt()
+                )
             )
         }
         .distinctUntilChanged()
@@ -86,30 +96,43 @@ class KuksaVehicleEnergyRepository(
         .distinctUntilChanged()
 
     init {
-        // Publishes the session to the databroker: when charging starts, every 5 seconds while
-        // charging, and once more when it ends. The screen doesn't wait for this.
+        // Publishes to the databroker what the app works out: the session values and the battery values.
+        // The screen doesn't wait for this.
         scope.launch {
             var wasCharging = false
-            var lastPublishMs = 0L
+            var lastSessionMs = 0L
+            var lastBatteryMs = 0L
+            var lastBattery: KuksaBatteryOutputs? = null
             snapshots.collect { snapshot ->
                 val charging = snapshot.status.state == ChargingState.Charging
                 val nowMs = System.currentTimeMillis()
-                val due = if (charging) {
-                    !wasCharging || nowMs - lastPublishMs >= SESSION_PUBLISH_INTERVAL_MS
+
+                // Session: when charging starts, every 5 seconds while charging, once when it ends.
+                val sessionDue = if (charging) {
+                    !wasCharging || nowMs - lastSessionMs >= SESSION_PUBLISH_INTERVAL_MS
                 } else {
                     wasCharging
                 }
-                wasCharging = charging
-                if (due) {
-                    lastPublishMs = nowMs
+                if (sessionDue) {
+                    lastSessionMs = nowMs
                     publishSession(snapshot.session)
                 }
+
+                // Battery: every change while nothing is charging, at most every 5 seconds while charging.
+                val batteryDue = snapshot.battery != lastBattery &&
+                        (!charging || !wasCharging || nowMs - lastBatteryMs >= SESSION_PUBLISH_INTERVAL_MS)
+                if (batteryDue) {
+                    lastBatteryMs = nowMs
+                    if (publishBattery(snapshot.battery)) lastBattery = snapshot.battery
+                }
+
+                wasCharging = charging
             }
         }
     }
 
     override val chargeLimit: Flow<Int> = readings
-        .map { it.chargeLimitPercent.toChargeLimit(default = DEFAULT_CHARGE_LIMIT) }
+        .map { it.chargeLimitPercent.toChargeLimit(default = DEFAULT_CHARGE_LIMIT_PERCENT) }
         .distinctUntilChanged()
 
     override val chargeSchedule: Flow<ChargeSchedule> = scheduleSignals
@@ -163,6 +186,18 @@ class KuksaVehicleEnergyRepository(
         source.publish(VssPaths.SESSION_DURATION, KuksaWriteValue.Uint32(session.duration.inWholeSeconds.toInt()))
         source.publish(VssPaths.SESSION_ENERGY_ADDED, KuksaWriteValue.FloatValue(session.energyAddedKwh.toFloat()))
         source.publish(VssPaths.SESSION_AVERAGE_POWER, KuksaWriteValue.FloatValue(session.averagePowerKw.toFloat()))
+    }
+
+    private suspend fun publishBattery(battery: KuksaBatteryOutputs): Boolean {
+        var ok = true
+        battery.percent?.let {
+            ok = source.publish(VssPaths.STATE_OF_CHARGE, KuksaWriteValue.FloatValue(it)) && ok
+        }
+        battery.rangeMeters?.let {
+            ok = source.publish(VssPaths.RANGE, KuksaWriteValue.Uint32(it)) && ok
+        }
+        ok = source.publish(VssPaths.TIME_TO_COMPLETE, KuksaWriteValue.Uint32(battery.timeToCompleteSeconds)) && ok
+        return ok
     }
 }
 

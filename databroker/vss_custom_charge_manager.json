@@ -15,6 +15,13 @@
                 "type": "branch",
                 "description": "Information on the state of charge of the vehicle's high voltage battery.",
                 "children": {
+                  "CurrentEnergy": {
+                    "type": "sensor",
+                    "datatype": "float",
+                    "unit": "kWh",
+                    "min": 0.0,
+                    "description": "Energy currently stored in the high-voltage battery, in kWh. The app calculates the battery percentage and the range from it."
+                  },
                   "Current": {
                     "type": "sensor",
                     "datatype": "float",
@@ -30,12 +37,6 @@
                 "datatype": "float",
                 "unit": "W",
                 "description": "Current electrical power flowing in/out of the battery. Positive = flowing in (charging), negative = flowing out (driving)."
-              },
-              "Range": {
-                "type": "sensor",
-                "datatype": "uint32",
-                "unit": "m",
-                "description": "Remaining range in meters using only battery."
               },
               "Charging": {
                 "type": "branch",
@@ -75,6 +76,18 @@
                     "description": "Time needed for the current charging process to reach ChargeLimit. 0 if complete or no process is active or planned."
                   }
                 }
+              },
+              "NetCapacity": {
+                "type": "sensor",
+                "datatype": "uint16",
+                "unit": "kWh",
+                "description": "Net capacity of the high-voltage battery, in whole kWh."
+              },
+              "Range": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "m",
+                "description": "Remaining range in meters using only battery."
               }
             }
           }
@@ -127,35 +140,48 @@
           },
           "Session": {
             "type": "branch",
-            "description": "Values of the current or most recent charging session.",
+            "description": "Values of the current or last charging session, published by the app.",
             "children": {
               "StartedAt": {
                 "type": "sensor",
                 "datatype": "string",
-                "description": "Start of the session, ISO 8601 in UTC. Empty when no session has started."
+                "description": "When the session started, ISO 8601 in UTC, e.g. 2026-12-15T21:05:00Z."
               },
               "Duration": {
                 "type": "sensor",
                 "datatype": "uint32",
                 "unit": "s",
-                "description": "Duration of the session so far, or its final duration once it has ended."
+                "description": "Seconds since the session started."
               },
               "EnergyAdded": {
                 "type": "sensor",
                 "datatype": "float",
                 "unit": "kWh",
                 "min": 0.0,
-                "description": "Energy added to the battery during the session."
+                "description": "Energy added during the session."
               },
               "AveragePower": {
                 "type": "sensor",
                 "datatype": "float",
                 "unit": "kW",
                 "min": 0.0,
-                "description": "Average charging power over the session."
+                "description": "Average charging power during the session."
               }
             }
-		  }
+          },
+          "Battery": {
+            "type": "branch",
+            "description": "Battery data that standard VSS does not cover.",
+            "children": {
+              "Consumption": {
+                "type": "sensor",
+                "datatype": "float",
+				"unit": "kWh/100km",
+                "min": 0.0,
+                "description": "Average energy consumption of the vehicle in Wh per km. The app uses it to calculate the remaining range."
+              }
+            }
+          }
         }
       }
     }
