@@ -141,6 +141,7 @@ fun ChargingContent(
                     .fillMaxWidth()
                     .weight(0.57f)
             ) {
+                /*
                 Image(
                     painter = painterResource(id = R.drawable.car_background),
                     contentDescription = null,
@@ -149,20 +150,38 @@ fun ChargingContent(
                         .align(Alignment.BottomEnd)
                         .offset(x = 24.dp, y = 30.dp),    // moves the car down, closer to the statistics
                     contentScale = ContentScale.Fit    // keeps the real proportions
+                )*/
+                Image(
+                    painter = painterResource(
+                        id = if (isCharging) R.drawable.car_background else R.drawable.car_background_idle
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth(0.95f)
+                        .align(Alignment.BottomEnd)
+                        .offset(x = 24.dp, y = 30.dp),
+                    contentScale = ContentScale.Fit
                 )
 
                 // Charging title and button
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .offset(y = (-10).dp),
+                        .fillMaxWidth(),
+                        //.offset(y = (-10).dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    /*
                     Text(
                         text = "Charging",
                         style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold
+                    )*/
+                    Text(
+                        text = status.state.title(),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isCharging) MaterialTheme.colorScheme.error else Color.Unspecified
                     )
 
                     Button(
@@ -199,13 +218,13 @@ fun ChargingContent(
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.Gray
                         )
-                    } else {
+                    } /*else {
                         Text(
                             text = status.state.label(),
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Bold
                         )
-                    }
+                    }*/
                 }
 
                 Text(
@@ -463,4 +482,11 @@ fun SessionDetail(label: String, value: String) {
         Text(label, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
         Text(value, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
     }
+}
+
+private fun ChargingState.title(): String = when (this) {
+    ChargingState.Charging -> "Charging"
+    ChargingState.Idle -> "Ready to charge"
+    ChargingState.Completed -> "Charging completed"
+    ChargingState.Interrupted -> "Charging interrupted"
 }
