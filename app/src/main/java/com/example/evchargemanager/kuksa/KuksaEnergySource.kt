@@ -94,7 +94,8 @@ class KuksaEnergySource(
                     VssPaths.CURRENT_POWER,
                     VssPaths.CURRENT_ENERGY,
                     VssPaths.NET_CAPACITY,
-                    VssPaths.CHARGE_LIMIT
+                    VssPaths.CHARGE_LIMIT,
+                    VssPaths.CABLE_CONNECTED
                 )
             )
         } catch (e: Exception) {
