@@ -259,9 +259,14 @@ fun ChargingContent(
                     modifier = Modifier.weight(1f)
                 )
                 VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
-
+                /*
                 StatItem(
                     value = status.timeRemaining?.let(::formatDuration) ?: "—",
+                    label = "Time Remaining",
+                    modifier = Modifier.weight(1f)
+                )*/
+                StatItem(
+                    value = status.batteryLifeRemaining?.let(::formatDuration) ?: "—",
                     label = "Time Remaining",
                     modifier = Modifier.weight(1f)
                 )

@@ -18,7 +18,8 @@ data class ChargingStatus(
     val estimatedRangeKm: Int,
     val sessionStart: LocalTime?,      // null when there is no session
     val sessionDuration: Duration,
-    val averagePowerKw: Double
+    val averagePowerKw: Double,
+    val batteryLifeRemaining: Duration? = null // null when the range is unknown
 ) {
     companion object {
         /** Shown until the first real value arrives. */
@@ -31,7 +32,8 @@ data class ChargingStatus(
             estimatedRangeKm = 0,
             sessionStart = null,
             sessionDuration = Duration.ZERO,
-            averagePowerKw = 0.0
+            averagePowerKw = 0.0,
+            batteryLifeRemaining = null
         )
     }
 }

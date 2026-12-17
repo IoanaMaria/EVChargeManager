@@ -27,6 +27,7 @@ fun KuksaChargingReading.toChargingStatus(): ChargingStatus {
         ?: if (isCharging == true) ChargingState.Charging else ChargingState.Idle
     val charging = chargingState == ChargingState.Charging
     val powerKw = if (charging) (powerW ?: 0.0).coerceAtLeast(0.0) / WATTS_PER_KILOWATT else 0.0
+    val rangeKm = KuksaBatteryCalculator.rangeKm(currentEnergyKwh, consumptionKwhPer100Km)
 
     return ChargingStatus(
         state = chargingState,
@@ -42,7 +43,8 @@ fun KuksaChargingReading.toChargingStatus(): ChargingStatus {
         } else {
             null
         },
-        estimatedRangeKm = KuksaBatteryCalculator.rangeKm(currentEnergyKwh, consumptionKwhPer100Km),
+        estimatedRangeKm = rangeKm,
+        batteryLifeRemaining = KuksaBatteryCalculator.usageTime(rangeKm),
         // The session values are worked out in the repository (KuksaPowerSessionTracker).
         energyAddedKwh = 0.0,
         sessionStart = null,

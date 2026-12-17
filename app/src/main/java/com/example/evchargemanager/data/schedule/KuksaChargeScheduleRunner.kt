@@ -36,9 +36,9 @@ class ChargeScheduleRunner(
 ) {
     private var job: Job? = null
 
-    // The start day we already handled. This prevents a second start in the same window,
-    // for example after the user stopped the charging by hand.
-    private var lastStartDay: LocalDate? = null
+    // The start we already handled: its day and its time. A new time on the same day counts as a new
+    // start. A start that was stopped by hand stays stopped, because its day and time are the same.
+    private var lastHandledStart: LocalDateTime? = null
 
     fun start() {
         if (job?.isActive == true) return
@@ -66,17 +66,18 @@ class ChargeScheduleRunner(
                 (signals.getOrNull(5) as? KuksaValue.Text)?.value.equals("CHARGING", ignoreCase = true)
 
         val startDay = dueStartDay(schedule, now()) ?: return
-        if (startDay == lastStartDay) return
+        val startMoment = LocalDateTime.of(startDay, schedule.startTime)
+        if (startMoment == lastHandledStart) return
 
         when {
             // Already charging: nothing to start, and later stops by the user stay stopped.
-            charging -> lastStartDay = startDay
+            charging -> lastHandledStart = startMoment
             // No cable yet: keep checking until the window ends.
             !cableConnected -> Log.d(TAG, "Charging is due, but the cable is not connected")
             else -> {
-                Log.d(TAG, "Starting the scheduled charging (${schedule.startTime}, $startDay)")
+                Log.d(TAG, "Starting the scheduled charging ($startMoment)")
                 repository.startCharging()
-                lastStartDay = startDay
+                lastHandledStart = startMoment
             }
         }
     }

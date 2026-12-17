@@ -36,6 +36,15 @@ object KuksaBatteryCalculator {
         if (missingKwh <= 0.0) return null
         return (missingKwh / powerKw * 3_600_000.0).toLong().milliseconds
     }
+
+    /** Assumed average speed for the usage-time estimate, in km/h. There is no speed signal yet. */
+    private const val ASSUMED_AVERAGE_SPEED_KMH = 50.0
+
+    /** How long the battery lasts at the assumed average speed, or null when there is no range. */
+    fun usageTime(rangeKm: Int): Duration? {
+        if (rangeKm <= 0) return null
+        return (rangeKm / ASSUMED_AVERAGE_SPEED_KMH * 3_600_000.0).toLong().milliseconds
+    }
 }
 
 /** What the app publishes back to the databroker. A null means "not known, don't publish". */
