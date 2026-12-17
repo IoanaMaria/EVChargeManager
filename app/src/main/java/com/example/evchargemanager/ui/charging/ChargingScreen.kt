@@ -141,16 +141,6 @@ fun ChargingContent(
                     .fillMaxWidth()
                     .weight(0.57f)
             ) {
-                /*
-                Image(
-                    painter = painterResource(id = R.drawable.car_background),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxWidth(0.95f)
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 24.dp, y = 30.dp),    // moves the car down, closer to the statistics
-                    contentScale = ContentScale.Fit    // keeps the real proportions
-                )*/
                 Image(
                     painter = painterResource(
                         id = if (isCharging) R.drawable.car_background else R.drawable.car_background_idle
@@ -171,12 +161,6 @@ fun ChargingContent(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    /*
-                    Text(
-                        text = "Charging",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
-                    )*/
                     Text(
                         text = status.state.title(),
                         style = MaterialTheme.typography.headlineLarge,
@@ -218,13 +202,7 @@ fun ChargingContent(
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.Gray
                         )
-                    } /*else {
-                        Text(
-                            text = status.state.label(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }*/
+                    }
                 }
 
                 Text(
@@ -259,12 +237,7 @@ fun ChargingContent(
                     modifier = Modifier.weight(1f)
                 )
                 VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
-                /*
-                StatItem(
-                    value = status.timeRemaining?.let(::formatDuration) ?: "—",
-                    label = "Time Remaining",
-                    modifier = Modifier.weight(1f)
-                )*/
+
                 StatItem(
                     value = status.batteryLifeRemaining?.let(::formatDuration) ?: "—",
                     label = "Time Remaining",

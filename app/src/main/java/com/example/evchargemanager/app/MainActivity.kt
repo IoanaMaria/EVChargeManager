@@ -25,28 +25,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         requestCarPermissions()
-    /*
-        lifecycleScope.launch {
-            val connection = (application as EvChargeApplication).container.kuksaConnection
-            connection.connect()
-            KuksaEnergySource(connection).readings().collect {
-                Log.d("KuksaTest", it.toString())
-            }
-        }
-        /*
-*/
-        lifecycleScope.launch(Dispatchers.IO) {
-            val connection = (application as EvChargeApplication).container.kuksaConnection
-            connection.state.first { it is KuksaConnectionState.Connected }
-            val client = connection.client
-            val limit = VssPaths.CHARGE_LIMIT
 
-            Log.d("KuksaTest", "getValues: ${client.getValues(listOf(limit, VssPaths.CURRENT_POWER))}")
-            Log.d("KuksaTest", "actuate:   ${runCatching { client.actuate(limit, KuksaWriteValue.Uint32(70)) }}")
-            Log.d("KuksaTest", "publish:   ${runCatching { client.publishValue(limit, KuksaWriteValue.Uint32(70)) }}")
-            Log.d("KuksaTest", "after:     ${client.getValues(listOf(limit))}")
-        }
-*/
         setContent {
             val base = LocalDensity.current
             // Scales every dp and sp in the app by 1.3, without touching the system density
