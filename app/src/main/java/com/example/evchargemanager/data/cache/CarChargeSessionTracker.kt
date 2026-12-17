@@ -3,18 +3,10 @@ package com.example.evchargemanager.data.cache
 import com.example.evchargemanager.domain.model.ChargingState
 import java.time.Duration as JavaDuration
 import java.time.Instant
-import java.time.LocalTime
 import java.time.ZoneId
-import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
-/** What the "Charging Session" card shows. */
-data class ChargeSessionInfo(
-    val startedAt: LocalTime? = null,
-    val energyAddedKwh: Double = 0.0,
-    val duration: Duration = Duration.ZERO,
-    val averagePowerKw: Double = 0.0
-)
+
 
 /**
  * The car does not report session values, so they are worked out here.
@@ -23,7 +15,7 @@ data class ChargeSessionInfo(
  *
  * Not thread-safe: call it from one coroutine only.
  */
-class ChargeSessionTracker(private val now: () -> Instant = { Instant.now() }) {
+class CarChargeSessionTracker(private val now: () -> Instant = { Instant.now() }) {
 
     private var startInstant: Instant? = null
     private var startLevelWh: Float? = null

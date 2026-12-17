@@ -3,7 +3,7 @@ package com.example.evchargemanager.data.repository
 import android.util.Log
 import com.example.evchargemanager.car.CarEnergySource
 import com.example.evchargemanager.car.dto.CarChargeState
-import com.example.evchargemanager.data.cache.ChargeSessionTracker
+import com.example.evchargemanager.data.cache.CarChargeSessionTracker
 import com.example.evchargemanager.data.mapper.toChargeLimit
 import com.example.evchargemanager.data.mapper.toChargingState
 import com.example.evchargemanager.data.mapper.toChargingStatus
@@ -32,7 +32,7 @@ class CarVehicleEnergyRepository(
     scope: CoroutineScope
 ) : VehicleEnergyRepository {
 
-    private val sessionTracker = ChargeSessionTracker()
+    private val sessionTracker = CarChargeSessionTracker()
 
     // The car has no scheduled-charging property, so the schedule is only kept in memory for now.
     private val schedule = MutableStateFlow(ChargeSchedule.Default)

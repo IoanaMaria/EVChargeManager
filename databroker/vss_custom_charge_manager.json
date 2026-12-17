@@ -1,0 +1,189 @@
+{
+  "Vehicle": {
+    "type": "branch",
+    "description": "Root vehicle branch for the EV Charger Manager app.",
+    "children": {
+      "Powertrain": {
+        "type": "branch",
+        "description": "Powertrain signals.",
+        "children": {
+          "TractionBattery": {
+            "type": "branch",
+            "description": "High voltage battery signals.",
+            "children": {
+              "StateOfCharge": {
+                "type": "branch",
+                "description": "Information on the state of charge of the vehicle's high voltage battery.",
+                "children": {
+                  "CurrentEnergy": {
+                    "type": "sensor",
+                    "datatype": "float",
+                    "unit": "kWh",
+                    "min": 0.0,
+                    "description": "Energy currently stored in the high-voltage battery, in kWh. The app calculates the battery percentage and the range from it."
+                  },
+                  "Current": {
+                    "type": "sensor",
+                    "datatype": "float",
+                    "unit": "percent",
+                    "min": 0.0,
+                    "max": 100.0,
+                    "description": "Current state of charge of the high voltage battery."
+                  }
+                }
+              },
+              "CurrentPower": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "W",
+                "description": "Current electrical power flowing in/out of the battery. Positive = flowing in (charging), negative = flowing out (driving)."
+              },
+              "Charging": {
+                "type": "branch",
+                "description": "Properties related to charging of the high voltage battery.",
+                "children": {
+                  "IsCharging": {
+                    "type": "sensor",
+                    "datatype": "boolean",
+                    "description": "True if charging is ongoing, i.e. energy flows from the charger to the vehicle."
+                  },
+                  "IsChargingCableConnected": {
+                    "type": "sensor",
+                    "datatype": "boolean",
+                    "description": "Indicates whether a charging cable is physically connected to the vehicle."
+                  },
+                  "ChargeLimit": {
+                    "type": "actuator",
+                    "datatype": "uint8",
+                    "unit": "percent",
+                    "min": 0,
+                    "max": 100,
+                    "description": "Target charge limit (state of charge) for the battery."
+                  },
+                  "StartStopCharging": {
+                    "type": "actuator",
+                    "datatype": "string",
+                    "allowed": [
+                      "START",
+                      "STOP"
+                    ],
+                    "description": "Starts or stops the charging process."
+                  },
+                  "TimeToComplete": {
+                    "type": "sensor",
+                    "datatype": "uint32",
+                    "unit": "s",
+                    "description": "Time needed for the current charging process to reach ChargeLimit. 0 if complete or no process is active or planned."
+                  }
+                }
+              },
+              "NetCapacity": {
+                "type": "sensor",
+                "datatype": "uint16",
+                "unit": "kWh",
+                "description": "Net capacity of the high-voltage battery, in whole kWh."
+              },
+              "Range": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "m",
+                "description": "Remaining range in meters using only battery."
+              }
+            }
+          }
+        }
+      },
+      "ChargeManager": {
+        "type": "branch",
+        "description": "Custom signals for the EV Charger Manager app. They cover what standard VSS does not: the charging state as the app shows it, a repeating schedule with weekdays, and the values of the current charging session.",
+        "children": {
+          "State": {
+            "type": "sensor",
+            "datatype": "string",
+            "allowed": [
+              "IDLE",
+              "CHARGING",
+              "COMPLETED",
+              "INTERRUPTED"
+            ],
+            "description": "Charging state as the app presents it. COMPLETED: the charge limit was reached. INTERRUPTED: charging stopped before the limit was reached."
+          },
+          "Schedule": {
+            "type": "branch",
+            "description": "Repeating scheduled charging.",
+            "children": {
+              "Enabled": {
+                "type": "actuator",
+                "datatype": "boolean",
+                "description": "True when scheduled charging is switched on."
+              },
+              "StartTime": {
+                "type": "actuator",
+                "datatype": "string",
+                "description": "Local time of day when charging starts, formatted HH:mm (24 hour), e.g. 23:00."
+              },
+              "Days": {
+                "type": "actuator",
+                "datatype": "string[]",
+                "allowed": [
+                  "MONDAY",
+                  "TUESDAY",
+                  "WEDNESDAY",
+                  "THURSDAY",
+                  "FRIDAY",
+                  "SATURDAY",
+                  "SUNDAY"
+                ],
+                "description": "Weekdays on which the schedule is active."
+              }
+            }
+          },
+          "Session": {
+            "type": "branch",
+            "description": "Values of the current or last charging session, published by the app.",
+            "children": {
+              "StartedAt": {
+                "type": "sensor",
+                "datatype": "string",
+                "description": "When the session started, ISO 8601 in UTC, e.g. 2026-12-15T21:05:00Z."
+              },
+              "Duration": {
+                "type": "sensor",
+                "datatype": "uint32",
+                "unit": "s",
+                "description": "Seconds since the session started."
+              },
+              "EnergyAdded": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kWh",
+                "min": 0.0,
+                "description": "Energy added during the session."
+              },
+              "AveragePower": {
+                "type": "sensor",
+                "datatype": "float",
+                "unit": "kW",
+                "min": 0.0,
+                "description": "Average charging power during the session."
+              }
+            }
+          },
+          "Battery": {
+            "type": "branch",
+            "description": "Battery data that standard VSS does not cover.",
+            "children": {
+              "Consumption": {
+                "type": "sensor",
+                "datatype": "float",
+				"unit": "kWh/100km",
+                "min": 0.0,
+                "description": "Average energy consumption of the vehicle in Wh per km. The app uses it to calculate the remaining range."
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

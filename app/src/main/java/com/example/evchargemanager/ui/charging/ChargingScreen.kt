@@ -142,27 +142,30 @@ fun ChargingContent(
                     .weight(0.57f)
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.car_background),
+                    painter = painterResource(
+                        id = if (isCharging) R.drawable.car_background else R.drawable.car_background_idle
+                    ),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxWidth(0.95f)
                         .align(Alignment.BottomEnd)
-                        .offset(x = 24.dp, y = 30.dp),    // moves the car down, closer to the statistics
-                    contentScale = ContentScale.Fit    // keeps the real proportions
+                        .offset(x = 24.dp, y = 30.dp),
+                    contentScale = ContentScale.Fit
                 )
 
                 // Charging title and button
                 Row(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .offset(y = (-10).dp),
+                        .fillMaxWidth(),
+                        //.offset(y = (-10).dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "Charging",
+                        text = status.state.title(),
                         style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        color = if (isCharging) MaterialTheme.colorScheme.error else Color.Unspecified
                     )
 
                     Button(
@@ -198,12 +201,6 @@ fun ChargingContent(
                             text = "to reach ${state.chargeLimit}%",
                             style = MaterialTheme.typography.bodyLarge,
                             color = Color.Gray
-                        )
-                    } else {
-                        Text(
-                            text = status.state.label(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
                         )
                     }
                 }
@@ -242,7 +239,7 @@ fun ChargingContent(
                 VerticalDivider(modifier = Modifier.height(40.dp), color = Color.LightGray)
 
                 StatItem(
-                    value = status.timeRemaining?.let(::formatDuration) ?: "—",
+                    value = status.batteryLifeRemaining?.let(::formatDuration) ?: "—",
                     label = "Time Remaining",
                     modifier = Modifier.weight(1f)
                 )
@@ -463,4 +460,11 @@ fun SessionDetail(label: String, value: String) {
         Text(label, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
         Text(value, color = Color.Gray, fontSize = 12.sp, lineHeight = 14.sp)
     }
+}
+
+private fun ChargingState.title(): String = when (this) {
+    ChargingState.Charging -> "Charging"
+    ChargingState.Idle -> "Ready to charge"
+    ChargingState.Completed -> "Charging completed"
+    ChargingState.Interrupted -> "Charging interrupted"
 }

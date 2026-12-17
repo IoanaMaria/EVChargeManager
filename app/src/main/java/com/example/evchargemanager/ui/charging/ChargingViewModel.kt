@@ -60,6 +60,10 @@ class ChargingViewModel(
                             else -> Unit
                         }
                     }
+                    // The interruption is over, for example because the cable is back: close its dialog.
+                    if (current != ChargingState.Interrupted) {
+                        activeDialog.update { if (it == ChargingDialog.Interrupted) null else it }
+                    }
                     previous = current
                 }
         }
